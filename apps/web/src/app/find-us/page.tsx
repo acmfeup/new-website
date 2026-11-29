@@ -1,4 +1,7 @@
+import { CornerUpRight, Search } from "lucide-react";
 import type { Metadata } from "next";
+import { Button } from "@/components/ui/button";
+import { CampusMap } from "./campus-map";
 
 export const metadata: Metadata = {
   title: "Find Us | ACM FEUP",
@@ -6,30 +9,35 @@ export const metadata: Metadata = {
 
 export default function FindUsPage() {
   return (
-    <main className="min-h-screen bg-background">
-      <div className="mx-auto max-w-lg px-4 py-16">
-        <h1 className="text-center text-4xl font-bold md:text-5xl">Find Us</h1>
-        <div className="mt-8 grid gap-4 rounded-lg border bg-card p-6 text-card-foreground">
-          <label className="grid gap-2 text-sm font-medium">
-            From
-            <input
-              name="origin"
-              type="text"
-              placeholder="Main entrance"
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-ring"
-            />
-          </label>
-          <label className="grid gap-2 text-sm font-medium">
-            To
-            <input
-              name="destination"
-              type="text"
-              placeholder="ACM room"
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-ring"
-            />
-          </label>
-        </div>
-      </div>
+    <main className="min-h-screen bg-background p-4 md:p-6">
+      <section
+        aria-label="Campus search"
+        className="flex w-full max-w-sm items-center gap-2 rounded-xl border bg-card p-2 text-card-foreground shadow-sm"
+      >
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">Search FEUP</span>
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-primary"
+          />
+          <input
+            name="place"
+            type="search"
+            placeholder="Search FEUP"
+            className="h-11 w-full rounded-md bg-background pr-3 pl-9 text-base focus-visible:outline-2 focus-visible:outline-ring"
+          />
+        </label>
+        <Button
+          type="button"
+          size="icon"
+          className="size-11"
+          aria-label="Directions"
+          disabled
+        >
+          <CornerUpRight aria-hidden="true" />
+        </Button>
+      </section>
+      <CampusMap />
     </main>
   );
 }
