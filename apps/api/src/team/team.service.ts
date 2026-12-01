@@ -12,7 +12,7 @@ export class TeamService {
         name: departments.name,
       })
       .from(departments)
-      .orderBy(asc(departments.name));
+      .orderBy(asc(departments.sortOrder));
 
     const allTeamMembers = await db
       .select({
