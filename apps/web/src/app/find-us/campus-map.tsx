@@ -16,8 +16,17 @@ import {
   campusParkingSurfaces,
   campusRoadPath,
 } from "@/data/campus-buildings";
+import { campusEdges, campusVertices } from "@/data/campus-graph";
 
 type CampusBuilding = (typeof campusBuildings)[number];
+const floorColors = {
+  [-1]: "#1d4ed8",
+  0: "#047857",
+  1: "#7e22ce",
+  2: "#b45309",
+  3: "#be123c",
+};
+const campusFloors = [-1, 0, 1, 2, 3] as const;
 const initialView = { x: 100, y: -15, zoom: 1 };
 const campusWidth = 430;
 const campusHeight = 558;
@@ -309,6 +318,46 @@ export function CampusMap() {
           );
         })}
         {campusBuildings.map(renderBuilding)}
+        <g>
+          <title>Campus navigation graph</title>
+          {campusEdges.map(function renderEdge([from, to]) {
+            const start = campusVertices[from];
+            const end = campusVertices[to];
+
+            return (
+              <line
+                key={`${from}-${to}`}
+                x1={start.x}
+                y1={start.y}
+                x2={end.x}
+                y2={end.y}
+                className="stroke-blue-600"
+                strokeWidth="1.5"
+              />
+            );
+          })}
+          {Object.entries(campusVertices).map(function renderVertex([
+            id,
+            { x, y, floor },
+          ]) {
+            return (
+              <g key={id} transform={`translate(${x} ${y})`}>
+                <circle
+                  r="4.5"
+                  fill={floorColors[floor]}
+                  className="stroke-white"
+                />
+                <text
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  className="fill-white text-[6px] font-semibold"
+                >
+                  {id}
+                </text>
+              </g>
+            );
+          })}
+        </g>
       </>
     );
   }
@@ -426,6 +475,27 @@ export function CampusMap() {
           </g>
         )}
       </svg>
+      {!streetMap && (
+        <aside
+          aria-label="Floor legend"
+          className="pointer-events-none absolute bottom-16 left-4 z-10 rounded-md border bg-background px-3 py-2 shadow-sm"
+        >
+          <div className="text-xs font-semibold">Floors</div>
+          <ul className="mt-1 flex gap-2 text-xs">
+            {campusFloors.map(function renderFloor(floor) {
+              return (
+                <li key={floor} className="flex items-center gap-1">
+                  <span
+                    className="size-2 rounded-full"
+                    style={{ backgroundColor: floorColors[floor] }}
+                  />
+                  {floor}
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+      )}
       <div className="absolute right-16 bottom-4 left-4 z-10 flex flex-wrap items-center gap-2">
         <Button type="button" aria-pressed={streetMap} onClick={toggleLayer}>
           Street map
