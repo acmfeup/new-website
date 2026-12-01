@@ -7,8 +7,8 @@ export const campusVertices = {
   5: { x: 173, y: 223, floor: -1 },
   6: { x: 191, y: 207, floor: -1 },
   7: { x: 209, y: 223, floor: -1 },
-  8: { x: 207, y: 189, floor: -1 },
-  9: { x: 188, y: 190, floor: -1 },
+  8: { x: 207, y: 189, floor: 0 },
+  9: { x: 188, y: 190, floor: 0 },
   10: { x: 194, y: 261, floor: -1 },
   11: { x: 194, y: 280, floor: -1 },
   12: { x: 197, y: 307, floor: -1 },
@@ -42,7 +42,8 @@ export const campusVertices = {
   40: { x: 308, y: 102, floor: 1 },
 } as const;
 
-type VertexId = keyof typeof campusVertices;
+export type VertexId = keyof typeof campusVertices;
+export type CampusEdge = readonly [VertexId, VertexId, weight?: number];
 
 export const campusEdges = [
   [2, 3],
@@ -97,5 +98,6 @@ export const campusEdges = [
   [38, 33],
   [34, 37],
   [7, 8],
+  [8, 9],
   [30, 9],
-] as const satisfies readonly (readonly [VertexId, VertexId])[];
+] as const satisfies readonly CampusEdge[];

@@ -16,7 +16,11 @@ import {
   campusParkingSurfaces,
   campusRoadPath,
 } from "@/data/campus-buildings";
-import { campusEdges, campusVertices } from "@/data/campus-graph";
+import {
+  campusEdges,
+  campusVertices,
+  type VertexId,
+} from "@/data/campus-graph";
 
 type CampusBuilding = (typeof campusBuildings)[number];
 const floorColors = {
@@ -135,7 +139,7 @@ function renderBuilding([id, x, y, outline]: CampusBuilding) {
   );
 }
 
-export function CampusMap() {
+export function CampusMap({ route }: { route: readonly VertexId[] }) {
   const [view, setView] = useState({
     x: initialView.x + campusWidth / 2,
     y: initialView.y + campusHeight / 2,
@@ -336,6 +340,20 @@ export function CampusMap() {
               />
             );
           })}
+          {route.length > 1 && (
+            <polyline
+              points={route
+                .map(function routePoint(id) {
+                  const { x, y } = campusVertices[id];
+                  return `${x},${y}`;
+                })
+                .join(" ")}
+              className="fill-none stroke-red-600"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
           {Object.entries(campusVertices).map(function renderVertex([
             id,
             { x, y, floor },
