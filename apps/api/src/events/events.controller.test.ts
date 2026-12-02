@@ -22,6 +22,17 @@ function controllerWith(found: typeof event | undefined) {
   return new EventsController(service);
 }
 
+describe("EventsController.findAll", () => {
+  it("returns the list of events from the service", async () => {
+    const service = {
+      findAll: async () => [event],
+    } as unknown as EventsService;
+    const controller = new EventsController(service);
+
+    await expect(controller.getEvents()).resolves.toEqual([event]);
+  });
+});
+
 describe("EventsController.findOne", () => {
   it("returns the event when the slug exists", async () => {
     await expect(

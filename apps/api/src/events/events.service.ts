@@ -1,12 +1,10 @@
-import { Injectable, Logger } from "@nestjs/common";
-import { eq } from "drizzle-orm";
+import { Injectable } from "@nestjs/common";
+import { desc, eq } from "drizzle-orm";
 import { db } from "../db/client";
 import { events } from "../db/schema";
 
 @Injectable()
 export class EventsService {
-  private readonly logger = new Logger(EventsService.name);
-
   async findAll() {
     const eventlist = await db
       .select({
@@ -22,7 +20,8 @@ export class EventsService {
         organisers: events.organisers,
         links: events.links,
       })
-      .from(events);
+      .from(events)
+      .orderBy(desc(events.startsAt));
 
     return eventlist;
   }
