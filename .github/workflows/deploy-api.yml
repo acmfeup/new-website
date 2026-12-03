@@ -28,6 +28,9 @@ env:
   REGION: europe-west1
   RUNTIME_SA: api-runtime@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
   CLOUDSDK_CORE_PROJECT: ${{ vars.GCP_PROJECT_ID }}
+  # Neon Object Storage on the production branch, in Frankfurt (path style).
+  S3_ENDPOINT: https://br-quiet-night-b2bwn81z.storage.c-6.eu-central-1.aws.neon.tech
+  S3_BUCKET: acmfeup-public
 
 jobs:
   checks:
@@ -90,7 +93,8 @@ jobs:
 
       # --no-traffic: the new revision only gets the "candidate" URL until its
       # /health passes below. ^;^ switches gcloud's list separator so the comma
-      # stays inside CORS_ORIGIN.
+      # stays inside CORS_ORIGIN. The storage endpoint and bucket are not
+      # secret: browsers load every image from S3_PUBLIC_URL.
       - name: Deploy the new revision without traffic
         run: |
           gcloud run deploy api \
@@ -99,8 +103,8 @@ jobs:
             --no-traffic --tag=candidate \
             --port=4000 \
             --service-account="$RUNTIME_SA" \
-            --set-secrets=DATABASE_URL=database-url:latest,BETTER_AUTH_SECRET=better-auth-secret:latest,GOOGLE_CLIENT_ID=google-client-id:latest,GOOGLE_CLIENT_SECRET=google-client-secret:latest \
-            --set-env-vars="^;^CORS_ORIGIN=https://acmfeup.eu,https://www.acmfeup.eu;BETTER_AUTH_URL=https://api.acmfeup.eu" \
+            --set-secrets=DATABASE_URL=database-url:latest,BETTER_AUTH_SECRET=better-auth-secret:latest,GOOGLE_CLIENT_ID=google-client-id:latest,GOOGLE_CLIENT_SECRET=google-client-secret:latest,AWS_ACCESS_KEY_ID=s3-access-key-id:latest,AWS_SECRET_ACCESS_KEY=s3-secret-access-key:latest \
+            --set-env-vars="^;^CORS_ORIGIN=https://acmfeup.eu,https://www.acmfeup.eu;BETTER_AUTH_URL=https://api.acmfeup.eu;AWS_ENDPOINT_URL_S3=$S3_ENDPOINT;AWS_REGION=eu-central-1;S3_BUCKET=$S3_BUCKET;S3_PUBLIC_URL=$S3_ENDPOINT/$S3_BUCKET" \
             --min-instances=0 --max-instances=2 \
             --cpu=1 --memory=512Mi \
             --quiet
