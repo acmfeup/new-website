@@ -3,6 +3,35 @@ import { asc } from "drizzle-orm";
 import { db } from "../db/client";
 import { departments, teamMembers } from "../db/schema";
 
+export function groupMembersByDepartment(
+  allDepartments: {
+    id: number;
+    name: string;
+  }[],
+  allTeamMembers: {
+    id: number;
+    departmentId: number;
+    name: string;
+    role: string;
+    photoUrl: string | null;
+    links: { type: string; url: string }[];
+  }[],
+) {
+  return allDepartments.map((department) => ({
+    id: department.id,
+    name: department.name,
+    members: allTeamMembers
+      .filter((member) => member.departmentId === department.id)
+      .map((member) => ({
+        id: member.id,
+        name: member.name,
+        role: member.role,
+        photoUrl: member.photoUrl,
+        links: member.links,
+      })),
+  }));
+}
+
 @Injectable()
 export class TeamService {
   async findAll() {
@@ -26,18 +55,6 @@ export class TeamService {
       .from(teamMembers)
       .orderBy(asc(teamMembers.sortOrder));
 
-    return allDepartments.map((department) => ({
-      id: department.id,
-      name: department.name,
-      members: allTeamMembers
-        .filter((member) => member.departmentId === department.id)
-        .map((member) => ({
-          id: member.id,
-          name: member.name,
-          role: member.role,
-          photoUrl: member.photoUrl ?? null,
-          links: member.links ?? [],
-        })),
-    }));
+    return groupMembersByDepartment(allDepartments, allTeamMembers);
   }
 }
