@@ -88,7 +88,7 @@ const authTimestamps = {
 
 // What a user may do on the site. auth.ts exposes it on the session; only the
 // database sets it, never the user.
-export const userRoles = ["member", "editor", "admin"] as const;
+export const userRoles = ["member", "event_editor", "admin"] as const;
 export type UserRole = (typeof userRoles)[number];
 
 export const users = pgTable(

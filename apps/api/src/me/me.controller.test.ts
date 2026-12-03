@@ -8,7 +8,7 @@ const user = {
   name: "Ana",
   email: "ana@acmfeup.eu",
   image: null,
-  role: "editor",
+  role: "event_editor",
 };
 
 describe("MeController", () => {
@@ -43,7 +43,7 @@ describe("MeController", () => {
         email: "ana@acmfeup.eu",
         image: null,
       },
-      role: "editor",
+      role: "event_editor",
       memberProfiles,
     });
     expect(findMemberProfiles).toHaveBeenCalledWith("u1");

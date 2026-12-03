@@ -13,14 +13,30 @@ class TestRoutes {
   @Authenticated()
   authenticated() {}
 
-  @Roles("editor", "admin")
+  @Roles("event_editor")
   restricted() {}
+
+  @Roles("member")
+  member() {}
+
+  @Roles("admin")
+  admin() {}
 }
 
-function contextFor(req: object, handler = TestRoutes.prototype.authenticated) {
+@Roles("admin")
+class AdminRoutes {
+  @Authenticated()
+  authenticated() {}
+}
+
+function contextFor(
+  req: object,
+  handler = TestRoutes.prototype.authenticated,
+  controller: object = TestRoutes,
+) {
   return {
     getHandler: () => handler,
-    getClass: () => TestRoutes,
+    getClass: () => controller,
     switchToHttp: () => ({ getRequest: () => req }),
   } as unknown as ExecutionContext;
 }
@@ -51,7 +67,7 @@ describe("AuthGuard", () => {
     expect(req).toMatchObject({ user: result.user, session: result.session });
   });
 
-  it("rejects a member on an editor or admin route", async () => {
+  it("rejects a member on an event editor route", async () => {
     vi.spyOn(auth.api, "getSession").mockResolvedValue({
       user: { id: "u1", role: "member" },
       session: { id: "s1", userId: "u1" },
@@ -64,7 +80,7 @@ describe("AuthGuard", () => {
     ).rejects.toThrow(ForbiddenException);
   });
 
-  it.each(["editor", "admin"])(
+  it.each(["event_editor", "admin"])(
     "accepts an %s on a restricted route",
     async (role) => {
       vi.spyOn(auth.api, "getSession").mockResolvedValue({
@@ -79,4 +95,47 @@ describe("AuthGuard", () => {
       ).resolves.toBe(true);
     },
   );
+
+  it("allows an event editor on a member route", async () => {
+    vi.spyOn(auth.api, "getSession").mockResolvedValue({
+      user: { id: "u1", role: "event_editor" },
+      session: { id: "s1", userId: "u1" },
+    } as AuthSession);
+
+    await expect(
+      guard.canActivate(
+        contextFor({ headers: {} }, TestRoutes.prototype.member),
+      ),
+    ).resolves.toBe(true);
+  });
+
+  it("rejects an event editor on an admin route", async () => {
+    vi.spyOn(auth.api, "getSession").mockResolvedValue({
+      user: { id: "u1", role: "event_editor" },
+      session: { id: "s1", userId: "u1" },
+    } as AuthSession);
+
+    await expect(
+      guard.canActivate(
+        contextFor({ headers: {} }, TestRoutes.prototype.admin),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it("lets a method replace its controller's role restriction", async () => {
+    vi.spyOn(auth.api, "getSession").mockResolvedValue({
+      user: { id: "u1", role: "member" },
+      session: { id: "s1", userId: "u1" },
+    } as AuthSession);
+
+    await expect(
+      guard.canActivate(
+        contextFor(
+          { headers: {} },
+          AdminRoutes.prototype.authenticated,
+          AdminRoutes,
+        ),
+      ),
+    ).resolves.toBe(true);
+  });
 });

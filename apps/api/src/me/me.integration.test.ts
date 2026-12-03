@@ -11,7 +11,7 @@ import {
   vi,
 } from "vitest";
 import { auth } from "../auth/auth";
-import { Roles } from "../auth/auth.decorators";
+import { Authenticated, Roles } from "../auth/auth.decorators";
 import type { AuthSession } from "../auth/auth.guard";
 import { MeController } from "./me.controller";
 import { MeService } from "./me.service";
@@ -19,14 +19,24 @@ import { MeService } from "./me.service";
 @Controller("restricted")
 class RestrictedController {
   @Get()
-  @Roles("editor", "admin")
+  @Roles("event_editor")
   get() {
     return { ok: true };
   }
 }
 
+@Controller("admin")
+@Roles("admin")
+class AdminController {
+  @Get("profile")
+  @Authenticated()
+  profile() {
+    return { ok: true };
+  }
+}
+
 @Module({
-  controllers: [MeController, RestrictedController],
+  controllers: [MeController, RestrictedController, AdminController],
   providers: [
     {
       provide: MeService,
@@ -87,7 +97,7 @@ describe("GET /me", () => {
     });
   });
 
-  it("returns 403 to a member on an editor or admin route", async () => {
+  it("returns 403 to a member on an event editor route", async () => {
     vi.spyOn(auth.api, "getSession").mockResolvedValue({
       user: { id: "u1", role: "member" },
       session: { id: "s1", userId: "u1" },
@@ -98,5 +108,31 @@ describe("GET /me", () => {
     });
 
     expect(response.status).toBe(403);
+  });
+
+  it("lets an admin access an event editor route", async () => {
+    vi.spyOn(auth.api, "getSession").mockResolvedValue({
+      user: { id: "u1", role: "admin" },
+      session: { id: "s1", userId: "u1" },
+    } as AuthSession);
+
+    const response = await fetch(`${baseUrl}/restricted`, {
+      headers: { cookie: "session=test" },
+    });
+
+    expect(response.status).toBe(200);
+  });
+
+  it("lets a method replace its controller's admin requirement", async () => {
+    vi.spyOn(auth.api, "getSession").mockResolvedValue({
+      user: { id: "u1", role: "member" },
+      session: { id: "s1", userId: "u1" },
+    } as AuthSession);
+
+    const response = await fetch(`${baseUrl}/admin/profile`, {
+      headers: { cookie: "session=test" },
+    });
+
+    expect(response.status).toBe(200);
   });
 });

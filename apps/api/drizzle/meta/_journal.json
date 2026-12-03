@@ -36,6 +36,20 @@
       "when": 1795826891700,
       "tag": "0004_tense_falcon",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796339242943,
+      "tag": "0005_event_editor_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796339263635,
+      "tag": "0006_event_editor_role",
+      "breakpoints": true
     }
   ]
 }

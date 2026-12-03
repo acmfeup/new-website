@@ -1,6 +1,6 @@
 import data from "@/data/hub.json";
 
-export type HubRole = "member" | "editor" | "admin";
+export type HubRole = "member" | "event_editor" | "admin";
 
 export interface HubUser {
   id: number;
@@ -17,9 +17,21 @@ export interface HubEvent {
   location: string;
 }
 
-// When the API is ready, only this body changes.
+function parseHubRole(role: string): HubRole {
+  switch (role) {
+    case "editor":
+    case "event_editor":
+      return "event_editor";
+    case "member":
+    case "admin":
+      return role;
+    default:
+      throw new Error(`Unknown hub role: ${role}`);
+  }
+}
+
 export async function getCurrentUser(): Promise<HubUser> {
-  return { ...data.user, role: data.user.role as HubRole };
+  return { ...data.user, role: parseHubRole(data.user.role) };
 }
 
 // When the API is ready, only this body changes.
