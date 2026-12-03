@@ -11,7 +11,7 @@ export default async function TeamPage() {
   const departments = await getTeam();
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="min-h-[calc(100dvh-4rem)] bg-background">
       <section className="bg-primary text-primary-foreground">
         <div className="container mx-auto px-4 py-16 md:py-24 text-center">
           <h1 className="text-4xl md:text-5xl font-bold text-balance">

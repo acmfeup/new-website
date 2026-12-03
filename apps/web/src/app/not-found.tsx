@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-primary">
+    <div className="min-h-[calc(100dvh-4rem)] flex items-center justify-center px-4 bg-primary">
       <div className="text-center space-y-8 max-w-md mx-auto">
         <div className="space-y-4">
           <h1 className="text-8xl font-bold text-white/20 select-none">404</h1>
