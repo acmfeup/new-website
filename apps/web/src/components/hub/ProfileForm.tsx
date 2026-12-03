@@ -16,15 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { type ProfileUpdate, updateMyProfile } from "@/lib/hub";
 import { LINK_TYPES, MAX_LINKS, type TeamMember } from "@/lib/team";
-
-function toWebUrl(value: string): string | null {
-  const trimmed = value.trim();
-  const url =
-    trimmed.startsWith("http://") || trimmed.startsWith("https://")
-      ? trimmed
-      : `https://${trimmed}`;
-  return URL.canParse(url) ? url : null;
-}
+import { toWebUrl } from "@/lib/url";
 
 export default function ProfileForm({
   initialProfile,
@@ -44,13 +36,14 @@ export default function ProfileForm({
   const [pending, startTransition] = useTransition();
 
   const nameMissing = !name.trim();
+  const badPhotoUrl = !!photoUrl.trim() && !toWebUrl(photoUrl);
   const badLinks = links.map(
     (link) => !!link.url.trim() && !toWebUrl(link.url),
   );
 
   const input: ProfileUpdate = {
     name: name.trim(),
-    photoUrl: photoUrl.trim() || null,
+    photoUrl: toWebUrl(photoUrl),
     links: links.flatMap((link) => {
       const url = toWebUrl(link.url);
       return url ? [{ type: link.type, url }] : [];
@@ -64,7 +57,8 @@ export default function ProfileForm({
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitted(true);
-    if (nameMissing || badLinks.includes(true)) return;
+    setStatus(undefined);
+    if (nameMissing || badPhotoUrl || badLinks.includes(true)) return;
 
     startTransition(async () => {
       try {
@@ -78,7 +72,12 @@ export default function ProfileForm({
 
   return (
     <div className="flex lg:flex-row flex-col gap-10 lg:items-start lg:gap-12">
-      <form onSubmit={handleSubmit} className="flex-1">
+      <form
+        onSubmit={handleSubmit}
+        onChange={() => setStatus(undefined)}
+        noValidate
+        className="flex-1"
+      >
         <FieldGroup>
           <Field invalid={submitted && nameMissing}>
             <FieldLabel htmlFor="name">Name</FieldLabel>
@@ -95,15 +94,21 @@ export default function ProfileForm({
             </FieldError>
           </Field>
 
-          <Field>
+          <Field invalid={submitted && badPhotoUrl}>
             <FieldLabel htmlFor="photoUrl">Photo URL</FieldLabel>
             <Input
               id="photoUrl"
-              type="url"
+              inputMode="url"
+              aria-invalid={submitted && badPhotoUrl}
               placeholder="https://github.com/acmfeup.png"
               value={photoUrl}
               onChange={(e) => setPhotoUrl(e.target.value)}
             />
+            <FieldError>
+              {submitted &&
+                badPhotoUrl &&
+                "Enter a web address, like example.com."}
+            </FieldError>
           </Field>
 
           <FieldSet>
@@ -149,13 +154,13 @@ export default function ProfileForm({
             <Button type="submit" disabled={pending}>
               {pending ? "Saving..." : "Save profile"}
             </Button>
-            {status === "saved" && (
-              <div className="text-sm">Profile saved.</div>
-            )}
             <FieldError>
               {status === "error" &&
                 "Couldn't save your profile. Please try again."}
             </FieldError>
+            <output className="text-sm">
+              {status === "saved" && "Profile saved."}
+            </output>
           </div>
         </FieldGroup>
       </form>
@@ -169,7 +174,6 @@ export default function ProfileForm({
             member={{
               ...initialProfile,
               ...input,
-              photoUrl: toWebUrl(photoUrl),
             }}
           />
         </div>
