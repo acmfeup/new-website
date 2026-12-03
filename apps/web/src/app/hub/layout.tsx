@@ -15,7 +15,7 @@ export default async function HubLayout({
   const user = await getCurrentUser();
 
   return (
-    <div className="min-h-screen bg-background md:flex">
+    <div className="min-h-[calc(100dvh-4rem)] bg-background md:flex">
       <HubSidebar role={user.role} />
       <main className="min-w-0 flex-1 px-6 py-10 md:px-12 md:py-16 lg:px-20">
         <div className="mx-auto max-w-5xl">{children}</div>

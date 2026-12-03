@@ -37,7 +37,7 @@ export default async function EventPage({ params }: EventPageProps) {
   if (!event) notFound();
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
+    <main className="min-h-[calc(100dvh-4rem)] bg-background text-foreground">
       <nav
         className="container mx-auto max-w-5xl px-4 pt-10 md:pt-16"
         aria-label="Event navigation"

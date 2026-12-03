@@ -77,7 +77,7 @@ const recruitmentDeadline = new Date("2026-10-09T23:59:00+01:00");
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-[calc(100dvh-4rem)] bg-background">
       <section className="relative bg-gradient-to-br from-primary via-primary/90 to-primary/80 text-primary-foreground">
         <div className="absolute inset-0 opacity-20">
           <Image
