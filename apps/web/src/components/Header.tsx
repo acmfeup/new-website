@@ -33,10 +33,11 @@ export function Header() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [mobileMenuOpen]);
 
+  if (pathname.startsWith("/hub")) return null;
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-primary-foreground/15 bg-primary/95 text-primary-foreground backdrop-blur supports-[backdrop-filter]:bg-primary/80">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Logo ACM -> Home */}
         <Link
           href="/"
           aria-current={pathname === "/" ? "page" : undefined}
@@ -53,7 +54,6 @@ export function Header() {
           />
         </Link>
 
-        {/* Navegação Desktop */}
         <nav
           aria-label="Main navigation"
           className="hidden md:flex md:items-center md:gap-2"
@@ -78,7 +78,6 @@ export function Header() {
           })}
         </nav>
 
-        {/* Botão Menu Mobile */}
         <button
           ref={menuButtonRef}
           type="button"
@@ -98,7 +97,6 @@ export function Header() {
         </button>
       </div>
 
-      {/* Menu Mobile */}
       {mobileMenuOpen && (
         <nav
           id="mobile-navigation"
