@@ -5,6 +5,11 @@ import { EventsService } from "./events.service";
 export class EventsController {
   constructor(private readonly events: EventsService) {}
 
+  @Get()
+  getEvents() {
+    return this.events.findAll();
+  }
+
   @Get(":slug")
   async findOne(@Param("slug") slug: string) {
     const event = await this.events.findBySlug(slug);
