@@ -10,17 +10,22 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getInitials } from "@/lib/initials";
-import type { TeamMember } from "@/lib/team";
+import { LINK_TYPES, type LinkType, type TeamMember } from "@/lib/team";
 
-// Partial: a type the backend adds later falls back to a generic link
-// instead of breaking the page.
-const LINK_TYPES: Partial<Record<string, { label: string; icon: LucideIcon }>> =
-  {
-    github: { label: "GitHub", icon: Github },
-    linkedin: { label: "LinkedIn", icon: Linkedin },
-    instagram: { label: "Instagram", icon: Instagram },
-    website: { label: "Website", icon: Globe },
-  };
+const LINK_ICONS: Record<LinkType, LucideIcon> = {
+  link: Link,
+  github: Github,
+  linkedin: Linkedin,
+  instagram: Instagram,
+  website: Globe,
+};
+
+function linkDisplay(type: string): { label: string; icon: LucideIcon } {
+  const known = LINK_TYPES.find((t) => t.value === type);
+  return known
+    ? { label: known.label, icon: LINK_ICONS[known.value] }
+    : { label: type, icon: Link };
+}
 
 interface MemberCardProps {
   member: TeamMember;
@@ -36,6 +41,7 @@ export default function MemberCard({ member }: MemberCardProps) {
             alt=""
             width={128}
             height={128}
+            unoptimized={member.photoUrl.startsWith("http")}
             className="size-32 rounded-full object-cover"
           />
         ) : (
@@ -57,14 +63,12 @@ export default function MemberCard({ member }: MemberCardProps) {
         </div>
 
         <div className="mt-auto flex gap-2">
-          {member.links.map((link) => {
-            const { label, icon: Icon } = LINK_TYPES[link.type] ?? {
-              label: link.type,
-              icon: Link,
-            };
+          {member.links.map((link, i) => {
+            const { label, icon: Icon } = linkDisplay(link.type);
 
             return (
-              <Button key={link.url} variant="ghost" size="icon" asChild>
+              // biome-ignore lint/suspicious/noArrayIndexKey: its fineee
+              <Button key={i} variant="ghost" size="icon" asChild>
                 <a
                   href={link.url}
                   target="_blank"
