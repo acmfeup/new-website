@@ -47,7 +47,7 @@ export default async function HubPage() {
           </Link>
         </h1>
         <div className="mt-5 flex flex-wrap justify-center gap-3 text-sm capitalize">
-          {[user.department, user.role].map((chipVal) => (
+          {[user.department, user.role.replace("_", " ")].map((chipVal) => (
             <span
               key={chipVal}
               className="rounded-md border border-border px-3 py-1.5"
