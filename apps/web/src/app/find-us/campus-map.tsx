@@ -1,6 +1,6 @@
 "use client";
 
-import { Minus, PersonStanding, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import {
   type PointerEvent,
   useEffect,
@@ -27,57 +27,16 @@ const campusFloors = [-1, 0, 1, 2, 3] as const;
 const initialView = { x: 100, y: -15 };
 const campusWidth = 430;
 const campusHeight = 558;
-// Position and scale of the campus in OpenStreetMap's zoom-18 tile grid.
-const referenceLevel = 18;
-const campusTileOrigin = { column: 124809.8, row: 98110 };
-const referenceTileSize = campusWidth / 5;
-// Approximate campus outline, including the car parks and the separate X building.
+const mapWidth = 580;
 const campusFocusOutline =
-  "M66 189 Q75 172 114 173 L261 172 L268 128 L302 124 L300 72 Q300 54 330 48 L429 -7 L498 -9 Q522 11 537 53 Q556 75 566 108 L566 345 Q566 368 539 375 Q467 396 418 395 Q350 393 311 380 L57 308 Q41 299 48 271Z " +
-  "M224 485 Q244 473 266 477 L291 489 Q313 493 313 514 L307 531 L240 538 Q226 527 224 485Z";
-
-function renderStreetTiles(
-  visible: { x: number; y: number },
-  width: number,
-  height: number,
-  screenWidth: number,
-  onError: () => void,
-) {
-  const tilePixels = (referenceTileSize * screenWidth) / width;
-  const level = Math.min(
-    19,
-    referenceLevel + Math.round(Math.log2(tilePixels / 256)),
-  );
-  const scale = 2 ** (level - referenceLevel);
-  const size = referenceTileSize / scale;
-  const left =
-    campusTileOrigin.column * scale + (visible.x - initialView.x) / size;
-  const top = campusTileOrigin.row * scale + (visible.y - initialView.y) / size;
-  const tiles = [];
-
-  for (let row = Math.floor(top); row < Math.ceil(top + height / size); row++) {
-    for (
-      let column = Math.floor(left);
-      column < Math.ceil(left + width / size);
-      column++
-    ) {
-      const href = `https://tile.openstreetmap.org/${level}/${column}/${row}.png`;
-      tiles.push(
-        <image
-          key={href}
-          href={href}
-          x={initialView.x + (column - campusTileOrigin.column * scale) * size}
-          y={initialView.y + (row - campusTileOrigin.row * scale) * size}
-          width={size}
-          height={size}
-          preserveAspectRatio="none"
-          onError={onError}
-        />,
-      );
-    }
-  }
-  return tiles;
-}
+  "M54 138 C88 138 127 150 149 150 C194 152 230 142 248 121 C265 105 265 91 277 71 " +
+  "C286 57 296 43 307 37 C322 28 353 22 380 13 C406 4 424 -4 444 -3 C469 -4 501 -3 519 2 " +
+  "C538 10 552 28 564 53 C572 71 580 79 588 104 C594 128 605 153 605 176 C607 205 603 247 601 285 " +
+  "C600 310 598 331 585 364 C572 389 566 415 553 436 C545 451 526 462 511 480 C501 489 489 497 475 502 " +
+  "C453 511 433 519 407 529 C382 538 348 538 325 544 C306 550 288 551 270 547 C239 543 210 531 181 518 " +
+  "C163 510 142 501 129 492 C120 484 118 479 119 463 C118 438 120 413 122 388 C126 364 115 355 109 342 " +
+  "C105 332 100 327 89 324 C71 318 51 312 35 304 C23 298 21 291 12 282 C12 271 11 265 15 250 " +
+  "C22 213 40 178 54 138 Z";
 
 function restrictAxis(
   position: number,
@@ -91,13 +50,7 @@ function restrictAxis(
   return Math.max(start, Math.min(position, start + size - visibleSize));
 }
 
-function restrictView(
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  mapWidth: number,
-) {
+function restrictView(x: number, y: number, width: number, height: number) {
   return {
     x: restrictAxis(
       x,
@@ -122,9 +75,7 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
   const aspectRatio = viewport.width / viewport.height;
   const svgRef = useRef<SVGSVGElement>(null);
   const mapId = useId();
-  const [streetMap, setStreetMap] = useState(false);
   const [showGraph, setShowGraph] = useState(false);
-  const [streetMapFailed, setStreetMapFailed] = useState(false);
   const [pin, setPin] = useState<{ x: number; y: number } | null>(null);
   const drag = useRef<{
     id: number;
@@ -132,18 +83,10 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
     y: number;
     moved: boolean;
   } | null>(null);
-  let mapWidth = campusWidth;
-  if (!streetMap) {
-    mapWidth = 580;
-  }
   const baseWidth = Math.min(mapWidth, campusHeight * aspectRatio);
   const baseHeight = Math.min(campusHeight, mapWidth / aspectRatio);
-  const overviewZoom =
+  const minZoom =
     Math.min(baseWidth / mapWidth, baseHeight / campusHeight) * 0.9;
-  let minZoom = overviewZoom;
-  if (streetMap) {
-    minZoom = overviewZoom / 2;
-  }
   const zoom = Math.max(minZoom, view.zoom);
   const width = baseWidth / zoom;
   const height = baseHeight / zoom;
@@ -152,7 +95,6 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
     view.y - height / 2,
     width,
     height,
-    mapWidth,
   );
 
   useEffect(function observeMapSize() {
@@ -191,40 +133,14 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
     changeZoom(0.8);
   }
 
-  function toggleLayer() {
-    setStreetMap(!streetMap);
-    setPin(null);
-    setStreetMapFailed(false);
-    setView({
-      x: initialView.x + campusWidth / 2,
-      y: initialView.y + campusHeight / 2,
-      zoom: 0,
-    });
-  }
-
   function toggleGraph() {
     setShowGraph(!showGraph);
   }
 
-  function handleStreetMapError() {
-    setStreetMapFailed(true);
-  }
-
   function renderLayer() {
-    if (streetMap) {
-      return renderStreetTiles(
-        visible,
-        width,
-        height,
-        viewport.width,
-        handleStreetMapError,
-      );
-    }
-
     const artworkId = `${mapId}-artwork`;
     const blurId = `${mapId}-surroundings-blur`;
-    const featherId = `${mapId}-focus-feather`;
-    const maskId = `${mapId}-campus-focus`;
+    const clipId = `${mapId}-campus-focus`;
     // Keep the filters near the viewport, with room for their edges at any zoom.
     const filterBounds = {
       x: visible.x - 30,
@@ -248,7 +164,7 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
               href="/maps/feup-campus-relief.svg"
               x={25}
               y={-15}
-              width={580}
+              width={mapWidth}
               height={558}
             />
           </g>
@@ -262,19 +178,12 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
               stdDeviation={Math.min(1.05, (2 * width) / viewport.width)}
             />
           </filter>
-          <filter id={featherId} filterUnits="userSpaceOnUse" {...filterBounds}>
-            <feGaussianBlur stdDeviation={9} />
-          </filter>
-          <mask id={maskId} maskUnits="userSpaceOnUse" {...filterBounds}>
-            <path
-              d={campusFocusOutline}
-              fill="white"
-              filter={`url(#${featherId})`}
-            />
-          </mask>
+          <clipPath id={clipId}>
+            <path d={campusFocusOutline} />
+          </clipPath>
         </defs>
         <use href={`#${artworkId}`} filter={`url(#${blurId})`} />
-        <use href={`#${artworkId}`} mask={`url(#${maskId})`} />
+        <use href={`#${artworkId}`} clipPath={`url(#${clipId})`} />
         <g>
           <title>Campus navigation graph</title>
           {showGraph &&
@@ -385,7 +294,6 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
         current.y - height / 2 - dy,
         width,
         height,
-        mapWidth,
       );
       return {
         x: next.x + width / 2,
@@ -449,52 +357,40 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
         )}
       </svg>
       <div className="absolute right-16 bottom-4 left-4 z-10 flex flex-col gap-2">
-        {!streetMap && (
-          <aside
-            aria-label="Graph controls"
-            className="w-fit space-y-2 rounded-md border bg-background px-3 py-2 shadow-sm"
+        <aside
+          aria-label="Graph controls"
+          className="w-fit space-y-2 rounded-md border bg-background px-3 py-2 shadow-sm"
+        >
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-pressed={showGraph}
+            onClick={toggleGraph}
           >
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              aria-pressed={showGraph}
-              onClick={toggleGraph}
-            >
-              Navigation graph
-            </Button>
-            <div className="text-xs font-semibold">Floors</div>
-            <ul className="mt-1 flex gap-2 text-xs">
-              {campusFloors.map(function renderFloor(floor) {
-                return (
-                  <li key={floor} className="flex items-center gap-1">
-                    <span
-                      className="size-2 rounded-full"
-                      style={{ backgroundColor: floorColors[floor] }}
-                    />
-                    {floor}
-                  </li>
-                );
-              })}
-            </ul>
-          </aside>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" aria-pressed={streetMap} onClick={toggleLayer}>
-            Street map
+            Navigation graph
           </Button>
-          <a
-            href="https://www.openstreetmap.org/copyright"
-            className="rounded bg-background px-2 py-1 text-xs underline"
-          >
-            &copy; OpenStreetMap contributors
-          </a>
-          {streetMapFailed && (
-            <output className="rounded bg-background px-2 py-1 text-sm">
-              Street map is unavailable.
-            </output>
-          )}
-        </div>
+          <div className="text-xs font-semibold">Floors</div>
+          <ul className="mt-1 flex gap-2 text-xs">
+            {campusFloors.map(function renderFloor(floor) {
+              return (
+                <li key={floor} className="flex items-center gap-1">
+                  <span
+                    className="size-2 rounded-full"
+                    style={{ backgroundColor: floorColors[floor] }}
+                  />
+                  {floor}
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          className="w-fit rounded bg-background px-2 py-1 text-xs underline"
+        >
+          &copy; OpenStreetMap contributors
+        </a>
       </div>
       <div className="absolute right-4 bottom-4 z-10 flex flex-col gap-1">
         <Button
@@ -514,15 +410,6 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
           disabled={zoom <= minZoom}
         >
           <Minus aria-hidden="true" />
-        </Button>
-        <Button
-          type="button"
-          size="icon"
-          aria-label="Street View (unavailable)"
-          disabled
-          className="disabled:opacity-75"
-        >
-          <PersonStanding aria-hidden="true" />
         </Button>
       </div>
     </figure>
