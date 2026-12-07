@@ -448,51 +448,53 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
           </g>
         )}
       </svg>
-      {!streetMap && (
-        <aside
-          aria-label="Graph controls"
-          className="absolute bottom-16 left-4 z-10 space-y-2 rounded-md border bg-background px-3 py-2 shadow-sm"
-        >
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-pressed={showGraph}
-            onClick={toggleGraph}
+      <div className="absolute right-16 bottom-4 left-4 z-10 flex flex-col gap-2">
+        {!streetMap && (
+          <aside
+            aria-label="Graph controls"
+            className="w-fit space-y-2 rounded-md border bg-background px-3 py-2 shadow-sm"
           >
-            Toggle graph (provisional)
-          </Button>
-          <div className="text-xs font-semibold">Floors</div>
-          <ul className="mt-1 flex gap-2 text-xs">
-            {campusFloors.map(function renderFloor(floor) {
-              return (
-                <li key={floor} className="flex items-center gap-1">
-                  <span
-                    className="size-2 rounded-full"
-                    style={{ backgroundColor: floorColors[floor] }}
-                  />
-                  {floor}
-                </li>
-              );
-            })}
-          </ul>
-        </aside>
-      )}
-      <div className="absolute right-16 bottom-4 left-4 z-10 flex flex-wrap items-center gap-2">
-        <Button type="button" aria-pressed={streetMap} onClick={toggleLayer}>
-          Street map
-        </Button>
-        <a
-          href="https://www.openstreetmap.org/copyright"
-          className="rounded bg-background px-2 py-1 text-xs underline"
-        >
-          &copy; OpenStreetMap contributors
-        </a>
-        {streetMapFailed && (
-          <output className="rounded bg-background px-2 py-1 text-sm">
-            Street map is unavailable.
-          </output>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-pressed={showGraph}
+              onClick={toggleGraph}
+            >
+              Navigation graph
+            </Button>
+            <div className="text-xs font-semibold">Floors</div>
+            <ul className="mt-1 flex gap-2 text-xs">
+              {campusFloors.map(function renderFloor(floor) {
+                return (
+                  <li key={floor} className="flex items-center gap-1">
+                    <span
+                      className="size-2 rounded-full"
+                      style={{ backgroundColor: floorColors[floor] }}
+                    />
+                    {floor}
+                  </li>
+                );
+              })}
+            </ul>
+          </aside>
         )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" aria-pressed={streetMap} onClick={toggleLayer}>
+            Street map
+          </Button>
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            className="rounded bg-background px-2 py-1 text-xs underline"
+          >
+            &copy; OpenStreetMap contributors
+          </a>
+          {streetMapFailed && (
+            <output className="rounded bg-background px-2 py-1 text-sm">
+              Street map is unavailable.
+            </output>
+          )}
+        </div>
       </div>
       <div className="absolute right-4 bottom-4 z-10 flex flex-col gap-1">
         <Button
