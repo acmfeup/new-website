@@ -1,4 +1,4 @@
-import team from "@/data/team.json";
+import { API_URL } from "./api";
 
 export const LINK_TYPES = [
   { value: "link", label: "Link" },
@@ -35,7 +35,14 @@ export type Department = {
   members: TeamMember[];
 };
 
-// When the API is ready, only this body changes.
 export async function getTeam(): Promise<Department[]> {
+  const response = await fetch(`${API_URL}/team`, { cache: "no-store" });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch team: ${response.status}`);
+  }
+
+  const team = await response.json();
+
   return team;
 }
