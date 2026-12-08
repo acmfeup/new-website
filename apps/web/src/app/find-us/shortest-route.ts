@@ -34,7 +34,9 @@ export function findShortestRoute(
       }
     }
 
-    if (closest === undefined) break;
+    if (closest === undefined) {
+      break;
+    }
     if (closest === destination) {
       const path: VertexId[] = [];
       for (
@@ -50,9 +52,14 @@ export function findShortestRoute(
     unvisited.delete(closest);
     for (const [from, to, weight] of edges) {
       let neighbor = to;
-      if (to === closest) neighbor = from;
-      else if (from !== closest) continue;
-      if (!unvisited.has(neighbor)) continue;
+      if (to === closest) {
+        neighbor = from;
+      } else if (from !== closest) {
+        continue;
+      }
+      if (!unvisited.has(neighbor)) {
+        continue;
+      }
 
       const a = campusVertices[closest];
       const b = campusVertices[neighbor];
@@ -66,4 +73,16 @@ export function findShortestRoute(
   }
 
   return [];
+}
+
+export function getFloorChanges(route: readonly VertexId[]) {
+  return route.slice(1).flatMap((to, index) => {
+    const from = route[index];
+    const start = campusVertices[from];
+    const end = campusVertices[to];
+    if (start.floor === end.floor) {
+      return [];
+    }
+    return [{ from, to, start, end }];
+  });
 }
