@@ -13,13 +13,16 @@ export const floorColors = {
   3: "#be123c",
 };
 export const campusFloors = [-1, 0, 1, 2, 3] as const;
+export type CampusFloor = (typeof campusFloors)[number];
 
 export function CampusMapLayers({
   route,
   showGraph,
+  selectedFloors,
 }: {
   route: readonly VertexId[];
   showGraph: boolean;
+  selectedFloors: readonly CampusFloor[];
 }) {
   return (
     <>
@@ -36,6 +39,13 @@ export function CampusMapLayers({
           campusEdges.map(function renderEdge([from, to]) {
             const start = campusVertices[from];
             const end = campusVertices[to];
+
+            if (
+              !selectedFloors.includes(start.floor) ||
+              !selectedFloors.includes(end.floor)
+            ) {
+              return null;
+            }
 
             return (
               <line
@@ -81,6 +91,10 @@ export function CampusMapLayers({
             id,
             { x, y, floor },
           ]) {
+            if (!selectedFloors.includes(floor)) {
+              return null;
+            }
+
             return (
               <g key={id} transform={`translate(${x} ${y})`}>
                 <circle

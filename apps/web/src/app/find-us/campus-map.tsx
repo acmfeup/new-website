@@ -13,6 +13,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { VertexId } from "@/data/campus-graph";
 import {
+  type CampusFloor,
   CampusMapLayers,
   campusFloors,
   floorColors,
@@ -22,6 +23,9 @@ import { useCampusMapView } from "./use-campus-map-view";
 
 export function CampusMap({ route }: { route: readonly VertexId[] }) {
   const [showGraph, setShowGraph] = useState(false);
+  const [selectedFloors, setSelectedFloors] =
+    useState<readonly CampusFloor[]>(campusFloors);
+  const allFloorsSelected = selectedFloors.length === campusFloors.length;
   const {
     centerOn,
     svgRef,
@@ -49,6 +53,28 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
     setShowGraph((current) => !current);
   }
 
+  function toggleFloor(floor: CampusFloor) {
+    setShowGraph(true);
+    setSelectedFloors((current) => {
+      if (current.includes(floor)) {
+        return current.filter((selected) => selected !== floor);
+      }
+
+      return [...current, floor];
+    });
+  }
+
+  function toggleAllFloors() {
+    setShowGraph(true);
+    setSelectedFloors((current) => {
+      if (current.length === campusFloors.length) {
+        return [];
+      }
+
+      return campusFloors;
+    });
+  }
+
   return (
     <figure className="relative h-full">
       <svg
@@ -63,7 +89,11 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
         onPointerUp={placePin}
         onLostPointerCapture={endDrag}
       >
-        <CampusMapLayers route={route} showGraph={showGraph} />
+        <CampusMapLayers
+          route={route}
+          showGraph={showGraph}
+          selectedFloors={selectedFloors}
+        />
         {pin && (
           <g
             pointerEvents="none"
@@ -111,16 +141,35 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
           >
             Navigation graph
           </Button>
-          <div className="text-xs font-semibold">Floors</div>
-          <ul className="mt-1 flex gap-2 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs font-semibold">Floors</div>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={toggleAllFloors}
+            >
+              {allFloorsSelected ? "Clear all" : "Select all"}
+            </Button>
+          </div>
+          <ul className="flex flex-wrap gap-2 text-xs">
             {campusFloors.map(function renderFloor(floor) {
               return (
-                <li key={floor} className="flex items-center gap-1">
-                  <span
-                    className="size-2 rounded-full"
-                    style={{ backgroundColor: floorColors[floor] }}
-                  />
-                  {floor}
+                <li key={floor}>
+                  <label className="flex cursor-pointer items-center gap-1">
+                    <input
+                      type="checkbox"
+                      aria-label={`Floor ${floor}`}
+                      checked={selectedFloors.includes(floor)}
+                      onChange={() => toggleFloor(floor)}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="size-2 rounded-full"
+                      style={{ backgroundColor: floorColors[floor] }}
+                    />
+                    {floor}
+                  </label>
                 </li>
               );
             })}
