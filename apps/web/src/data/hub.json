@@ -1,10 +1,4 @@
 {
-  "user": {
-    "id": 1,
-    "name": "Rodrigo Dias",
-    "department": "Development",
-    "role": "editor"
-  },
   "profile": {
     "id": 1,
     "name": "Rodrigo Dias",

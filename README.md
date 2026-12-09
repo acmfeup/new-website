@@ -31,6 +31,11 @@ To override a setting, copy `.env.example` to `.env` at the repo root.
 
 > `--wait` matters: without it, `db:migrate` can run before Postgres accepts connections and fail without printing an error.
 
+### Test hub sign-in locally
+
+- **Without Google credentials**, run `pnpm --filter @acmfeup/api auth:dev-login event_editor`. Open [the login page](http://localhost:3000/login), paste the printed snippet into the browser's developer console, then open [the hub](http://localhost:3000/hub). This tests the signed-in hub and sign-out, but skips Google OAuth.
+- **To test Google OAuth**, set the development `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in your local `.env` and restart the API. The client must allow `http://localhost:4000/api/auth/callback/google`. Use a Workspace account whose email already exists in the local `users` table.
+
 ## Everyday commands
 
 Run these from the repo root.
