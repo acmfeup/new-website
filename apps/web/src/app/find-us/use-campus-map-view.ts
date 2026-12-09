@@ -212,6 +212,7 @@ export function useCampusMapView() {
     width,
     height,
     pin,
+    zoom,
     canZoomIn: view.zoom < 8,
     canZoomOut: zoom > minZoom,
     zoomIn,

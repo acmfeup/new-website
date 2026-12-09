@@ -22,9 +22,10 @@ import { locationMessages, useCampusLocation } from "./use-campus-location";
 import { useCampusMapView } from "./use-campus-map-view";
 
 export function CampusMap({ route }: { route: readonly VertexId[] }) {
-  const [showGraph, setShowGraph] = useState(false);
-  const [selectedFloors, setSelectedFloors] =
-    useState<readonly CampusFloor[]>(campusFloors);
+  const [ghostEnabled, setGhostEnabled] = useState(false);
+  const [selectedFloors, setSelectedFloors] = useState<readonly CampusFloor[]>(
+    [],
+  );
   const allFloorsSelected = selectedFloors.length === campusFloors.length;
   const {
     centerOn,
@@ -34,6 +35,7 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
     width,
     height,
     pin,
+    zoom,
     canZoomIn,
     canZoomOut,
     zoomIn,
@@ -49,12 +51,11 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
   const { locateUser, locationStatus, userLocation } =
     useCampusLocation(centerOn);
 
-  function toggleGraph() {
-    setShowGraph((current) => !current);
+  function toggleGhost() {
+    setGhostEnabled((current) => !current);
   }
 
   function toggleFloor(floor: CampusFloor) {
-    setShowGraph(true);
     setSelectedFloors((current) => {
       if (current.includes(floor)) {
         return current.filter((selected) => selected !== floor);
@@ -65,7 +66,6 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
   }
 
   function toggleAllFloors() {
-    setShowGraph(true);
     setSelectedFloors((current) => {
       if (current.length === campusFloors.length) {
         return [];
@@ -91,8 +91,9 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
       >
         <CampusMapLayers
           route={route}
-          showGraph={showGraph}
+          ghostEnabled={ghostEnabled}
           selectedFloors={selectedFloors}
+          graphScale={0.8 / Math.sqrt(Math.max(1, zoom))}
         />
         {pin && (
           <g
@@ -132,24 +133,25 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
           aria-label="Graph controls"
           className="pointer-events-auto w-fit space-y-2 rounded-md border bg-background px-3 py-2 shadow-sm"
         >
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-pressed={showGraph}
-            onClick={toggleGraph}
-          >
-            Navigation graph
-          </Button>
           <div className="flex items-center justify-between gap-2">
             <div className="text-xs font-semibold">Floors</div>
             <Button
               type="button"
               size="sm"
-              variant="ghost"
+              variant="outline"
               onClick={toggleAllFloors}
             >
               {allFloorsSelected ? "Clear all" : "Select all"}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-pressed={ghostEnabled}
+              className="aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+              onClick={toggleGhost}
+            >
+              Ghost
             </Button>
           </div>
           <ul className="flex flex-wrap gap-2 text-xs">

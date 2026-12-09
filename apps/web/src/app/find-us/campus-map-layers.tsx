@@ -14,15 +14,18 @@ export const floorColors = {
 };
 export const campusFloors = [-1, 0, 1, 2, 3] as const;
 export type CampusFloor = (typeof campusFloors)[number];
+const ghostOpacity = 0.25;
 
 export function CampusMapLayers({
   route,
-  showGraph,
+  ghostEnabled,
   selectedFloors,
+  graphScale,
 }: {
   route: readonly VertexId[];
-  showGraph: boolean;
+  ghostEnabled: boolean;
   selectedFloors: readonly CampusFloor[];
+  graphScale: number;
 }) {
   return (
     <>
@@ -35,30 +38,31 @@ export function CampusMapLayers({
       />
       <g>
         <title>Campus navigation graph</title>
-        {showGraph &&
-          campusEdges.map(function renderEdge([from, to]) {
-            const start = campusVertices[from];
-            const end = campusVertices[to];
+        {campusEdges.map(function renderEdge([from, to]) {
+          const start = campusVertices[from];
+          const end = campusVertices[to];
 
-            if (
-              !selectedFloors.includes(start.floor) ||
-              !selectedFloors.includes(end.floor)
-            ) {
-              return null;
-            }
+          const selected =
+            selectedFloors.includes(start.floor) &&
+            selectedFloors.includes(end.floor);
 
-            return (
-              <line
-                key={`${from}-${to}`}
-                x1={start.x}
-                y1={start.y}
-                x2={end.x}
-                y2={end.y}
-                className="stroke-blue-600"
-                strokeWidth="1.5"
-              />
-            );
-          })}
+          if (!selected && !ghostEnabled) {
+            return null;
+          }
+
+          return (
+            <line
+              key={`${from}-${to}`}
+              x1={start.x}
+              y1={start.y}
+              x2={end.x}
+              y2={end.y}
+              className="stroke-blue-600"
+              strokeWidth={1.5 * graphScale}
+              opacity={selected ? 1 : ghostOpacity}
+            />
+          );
+        })}
         {route.length > 1 && (
           <polyline
             points={route
@@ -86,32 +90,37 @@ export function CampusMapLayers({
             />
           </g>
         ))}
-        {showGraph &&
-          Object.entries(campusVertices).map(function renderVertex([
-            id,
-            { x, y, floor },
-          ]) {
-            if (!selectedFloors.includes(floor)) {
-              return null;
-            }
+        {Object.entries(campusVertices).map(function renderVertex([
+          id,
+          { x, y, floor },
+        ]) {
+          const selected = selectedFloors.includes(floor);
 
-            return (
-              <g key={id} transform={`translate(${x} ${y})`}>
-                <circle
-                  r="4.5"
-                  fill={floorColors[floor]}
-                  className="stroke-white"
-                />
-                <text
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  className="fill-white text-[6px] font-semibold"
-                >
-                  {id}
-                </text>
-              </g>
-            );
-          })}
+          if (!selected && !ghostEnabled) {
+            return null;
+          }
+
+          return (
+            <g
+              key={id}
+              transform={`translate(${x} ${y}) scale(${graphScale})`}
+              opacity={selected ? 1 : ghostOpacity}
+            >
+              <circle
+                r="4.5"
+                fill={floorColors[floor]}
+                className="stroke-white"
+              />
+              <text
+                textAnchor="middle"
+                dominantBaseline="central"
+                className="fill-white text-[6px] font-semibold"
+              >
+                {id}
+              </text>
+            </g>
+          );
+        })}
       </g>
     </>
   );
