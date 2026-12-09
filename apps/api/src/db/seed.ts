@@ -27,10 +27,6 @@ async function seed() {
         })
         .returning({ id: departments.id });
 
-      if (!savedDepartment) {
-        throw new Error(`Department not found: ${department.name}`);
-      }
-
       for (const [memberIndex, member] of department.members.entries()) {
         await tx.insert(teamMembers).values({
           departmentId: savedDepartment.id,
