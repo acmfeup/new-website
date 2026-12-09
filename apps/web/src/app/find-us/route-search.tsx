@@ -14,9 +14,9 @@ import {
 const inputClassName =
   "h-10 w-full rounded-md border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-ring";
 const roomVertices = new Map<string, VertexId>([
-  ["B001", 21],
-  ["B002", 21],
-  ["B003", 21],
+  ["B001", "017"],
+  ["B002", "017"],
+  ["B003", "017"],
 ]);
 
 export function RouteSearch() {

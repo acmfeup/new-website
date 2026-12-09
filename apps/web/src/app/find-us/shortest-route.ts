@@ -5,10 +5,13 @@ import {
   type VertexId,
 } from "@/data/campus-graph";
 
+const basementDistanceMultiplier = 1.3;
+const floorChangeCost = 15;
+
 export function parseVertexId(value: string): VertexId | undefined {
   const id = value.trim();
-  if (/^[1-9]\d*$/.test(id) && Object.hasOwn(campusVertices, id)) {
-    return Number(id) as VertexId;
+  if (/^\d{3}$/.test(id) && Object.hasOwn(campusVertices, id)) {
+    return id as VertexId;
   }
 }
 
@@ -19,9 +22,7 @@ export function findShortestRoute(
   const edges: readonly CampusEdge[] = campusEdges;
   const distances = new Map<VertexId, number>([[start, 0]]);
   const previous = new Map<VertexId, VertexId>();
-  const unvisited = new Set(
-    Object.keys(campusVertices).map(Number) as VertexId[],
-  );
+  const unvisited = new Set(Object.keys(campusVertices) as VertexId[]);
 
   while (unvisited.size > 0) {
     let closest: VertexId | undefined;
@@ -63,8 +64,12 @@ export function findShortestRoute(
 
       const a = campusVertices[closest];
       const b = campusVertices[neighbor];
-      const candidate =
-        bestDistance + (weight ?? Math.hypot(b.x - a.x, b.y - a.y));
+      let distance = Math.hypot(b.x - a.x, b.y - a.y);
+      if (a.floor === -1 && b.floor === -1) {
+        distance *= basementDistanceMultiplier;
+      }
+      const verticalCost = Math.abs(b.floor - a.floor) * floorChangeCost;
+      const candidate = bestDistance + (weight ?? distance) + verticalCost;
       if (candidate < (distances.get(neighbor) ?? Infinity)) {
         distances.set(neighbor, candidate);
         previous.set(neighbor, closest);
