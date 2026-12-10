@@ -20,5 +20,28 @@ services:
       retries: 10
       start_period: 10s
 
+  # Local stand-in for Neon Object Storage: both speak S3, so only env values
+  # change between the two. With no keys set, `weed mini` turns S3 auth off,
+  # so uploads and browser reads need no setup. It still creates S3_BUCKET.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.53
+    container_name: acmfeup-seaweedfs
+    restart: unless-stopped
+    command: mini -dir=/data
+    environment:
+      S3_BUCKET: acmfeup-public
+    ports:
+      - "8333:8333"
+    volumes:
+      - seaweedfs:/data
+    healthcheck:
+      # Healthy once the bucket exists, so `up --wait` returns a usable bucket.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/acmfeup-public"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
 volumes:
   pgdata:
+  seaweedfs:
