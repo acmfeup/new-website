@@ -1,8 +1,9 @@
-// Shown in place of a photo when a member has none.
 export function getInitials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return "";
-  const first = words[0][0];
-  const last = words.length > 1 ? words[words.length - 1][0] : "";
+  const initials = name
+    .split(/\s+/)
+    .map((word) => word.match(/\p{L}/u)?.[0] ?? "")
+    .filter(Boolean);
+  const first = initials[0] ?? "";
+  const last = initials.length > 1 ? initials[initials.length - 1] : "";
   return (first + last).toUpperCase();
 }

@@ -1,6 +1,6 @@
 import Image from "next/image";
-import Link from "next/link";
-import { getCurrentUser, getUpcomingEvents } from "@/lib/hub";
+import HubWelcome from "@/components/hub/HubWelcome";
+import { getUpcomingEvents } from "@/lib/hub";
 import { cn } from "@/lib/utils";
 
 const quickLinks = [
@@ -29,34 +29,11 @@ const quickLinks = [
 ];
 
 export default async function HubPage() {
-  const [user, events] = await Promise.all([
-    getCurrentUser(),
-    getUpcomingEvents(),
-  ]);
+  const events = await getUpcomingEvents();
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col justify-center md:min-h-[calc(100svh-8rem)]">
-      <header className="mb-12 text-center md:mb-16">
-        <h1 className="text-3xl font-semibold md:text-4xl">
-          Welcome,{" "}
-          <Link
-            href="/hub/profile"
-            className="underline decoration-1 underline-offset-8 hover:decoration-2"
-          >
-            {user.name}
-          </Link>
-        </h1>
-        <div className="mt-5 flex flex-wrap justify-center gap-3 text-sm capitalize">
-          {[user.department, user.role.replace("_", " ")].map((chipVal) => (
-            <span
-              key={chipVal}
-              className="rounded-md border border-border px-3 py-1.5"
-            >
-              {chipVal}
-            </span>
-          ))}
-        </div>
-      </header>
+      <HubWelcome />
       <div className="grid gap-10 lg:grid-cols-[3fr_2fr] lg:gap-6">
         <section id="next-events">
           <h2 className="mb-5 text-xl font-semibold">Next events</h2>
