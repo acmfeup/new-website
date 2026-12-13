@@ -160,6 +160,37 @@ export default function Home() {
         </div>
       </section>
 
+      <section
+        aria-labelledby="campus-map-heading"
+        className="border-t bg-muted/30 py-16 md:py-20"
+      >
+        <div className="container mx-auto px-4">
+          <div className="mx-auto grid max-w-6xl items-center gap-8 md:grid-cols-[2fr_3fr] md:gap-12">
+            <div className="space-y-4">
+              <h2
+                id="campus-map-heading"
+                className="text-3xl font-bold text-foreground md:text-4xl"
+              >
+                FEUP Campus Map
+              </h2>
+              <p className="text-lg text-muted-foreground">
+                See how to get to ACM FEUP.
+              </p>
+              <input
+                type="search"
+                aria-label="Search for a room"
+                placeholder="Search for a room, e.g. B201"
+                className="h-10 w-full max-w-sm rounded-md border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-ring"
+              />
+            </div>
+            <div
+              aria-hidden="true"
+              className="aspect-video rounded-2xl border border-dashed bg-background"
+            />
+          </div>
+        </div>
+      </section>
+
       {/* Footer */}
 
       <footer className="bg-primary text-primary-foreground py-12">
