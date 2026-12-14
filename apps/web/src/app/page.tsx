@@ -7,12 +7,14 @@ import {
   Instagram,
   Mail,
   Palette,
+  Search,
   Shield,
   Wrench,
 } from "lucide-react";
 import Image from "next/image";
 import DepartmentCard from "@/components/DepartmentCard";
 import RecruitmentSection from "@/components/RecruitmentSection";
+import { HomeCampusMap } from "./find-us/home-campus-map";
 export const revalidate = 60;
 
 interface Department {
@@ -165,7 +167,7 @@ export default function Home() {
         className="border-t bg-muted/30 py-16 md:py-20"
       >
         <div className="container mx-auto px-4">
-          <div className="mx-auto grid max-w-6xl items-center gap-8 md:grid-cols-[2fr_3fr] md:gap-12">
+          <div className="mx-auto grid max-w-6xl items-center gap-8 rounded-3xl border bg-card p-6 shadow-sm sm:p-8 md:grid-cols-[2fr_3fr] md:gap-10 lg:p-10">
             <div className="space-y-4">
               <h2
                 id="campus-map-heading"
@@ -176,17 +178,20 @@ export default function Home() {
               <p className="text-lg text-muted-foreground">
                 See how to get to ACM FEUP.
               </p>
-              <input
-                type="search"
-                aria-label="Search for a room"
-                placeholder="Search for a room, e.g. B201"
-                className="h-10 w-full max-w-sm rounded-md border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-ring"
-              />
+              <div className="relative max-w-sm">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+                />
+                <input
+                  type="search"
+                  aria-label="Where are you?"
+                  placeholder="Where are you? e.g. 201"
+                  className="h-12 w-full rounded-full border bg-background pr-4 pl-12 text-base shadow-sm transition-shadow focus-visible:outline-2 focus-visible:outline-ring"
+                />
+              </div>
             </div>
-            <div
-              aria-hidden="true"
-              className="aspect-video rounded-2xl border border-dashed bg-background"
-            />
+            <HomeCampusMap />
           </div>
         </div>
       </section>

@@ -21,7 +21,13 @@ import {
 import { locationMessages, useCampusLocation } from "./use-campus-location";
 import { useCampusMapView } from "./use-campus-map-view";
 
-export function CampusMap({ route }: { route: readonly VertexId[] }) {
+export function CampusMap({
+  route,
+  compact = false,
+}: {
+  route: readonly VertexId[];
+  compact?: boolean;
+}) {
   const [ghostEnabled, setGhostEnabled] = useState(false);
   const [selectedFloors, setSelectedFloors] = useState<readonly CampusFloor[]>(
     [],
@@ -82,8 +88,9 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
         role="img"
         aria-label="FEUP campus"
         viewBox={`${visible.x} ${visible.y} ${width} ${height}`}
-        className="block h-full w-full touch-none cursor-grab select-none bg-slate-100 active:cursor-grabbing"
-        onWheel={handleWheel}
+        className="block h-full w-full touch-none cursor-grab select-none bg-slate-100 active:cursor-grabbing data-[compact=true]:touch-pan-y"
+        data-compact={compact}
+        onWheel={compact ? undefined : handleWheel}
         onPointerDown={startDrag}
         onPointerMove={moveDrag}
         onPointerUp={placePin}
@@ -131,6 +138,7 @@ export function CampusMap({ route }: { route: readonly VertexId[] }) {
         </output>
         <aside
           aria-label="Graph controls"
+          hidden={compact}
           className="pointer-events-auto w-fit space-y-2 rounded-md border bg-background px-3 py-2 shadow-sm"
         >
           <div className="flex items-center justify-between gap-2">
