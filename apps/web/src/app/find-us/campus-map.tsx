@@ -9,7 +9,8 @@ import {
   Minus,
   Plus,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import type { VertexId } from "@/data/campus-graph";
 import {
@@ -24,9 +25,11 @@ import { useCampusMapView } from "./use-campus-map-view";
 export function CampusMap({
   route,
   compact = false,
+  locationControl,
 }: {
   route: readonly VertexId[];
   compact?: boolean;
+  locationControl?: HTMLDivElement | null;
 }) {
   const [ghostEnabled, setGhostEnabled] = useState(false);
   const [selectedFloors, setSelectedFloors] = useState<readonly CampusFloor[]>(
@@ -56,6 +59,37 @@ export function CampusMap({
   } = useCampusMapView();
   const { locateUser, locationStatus, userLocation } =
     useCampusLocation(centerOn);
+  const isLocating = locationStatus === "locating";
+  const mapRef = useRef<HTMLElement>(null);
+
+  useEffect(
+    function captureMapWheel() {
+      const map = mapRef.current;
+      if (!compact || !map) {
+        return;
+      }
+
+      function zoomWithWheel(event: WheelEvent) {
+        if (event.ctrlKey || event.deltaY === 0) {
+          return;
+        }
+
+        event.preventDefault();
+        handleWheel(event);
+      }
+
+      map.addEventListener("wheel", zoomWithWheel, { passive: false });
+      return function releaseMapWheel() {
+        map.removeEventListener("wheel", zoomWithWheel);
+      };
+    },
+    [compact, handleWheel],
+  );
+
+  let wheelHandler: typeof handleWheel | undefined;
+  if (!compact) {
+    wheelHandler = handleWheel;
+  }
 
   function toggleGhost() {
     setGhostEnabled((current) => !current);
@@ -82,7 +116,7 @@ export function CampusMap({
   }
 
   return (
-    <figure className="relative h-full">
+    <figure ref={mapRef} className="relative h-full">
       <svg
         ref={svgRef}
         role="img"
@@ -90,7 +124,7 @@ export function CampusMap({
         viewBox={`${visible.x} ${visible.y} ${width} ${height}`}
         className="block h-full w-full touch-none cursor-grab select-none bg-slate-100 active:cursor-grabbing data-[compact=true]:touch-pan-y"
         data-compact={compact}
-        onWheel={compact ? undefined : handleWheel}
+        onWheel={wheelHandler}
         onPointerDown={startDrag}
         onPointerMove={moveDrag}
         onPointerUp={placePin}
@@ -185,12 +219,14 @@ export function CampusMap({
             })}
           </ul>
         </aside>
-        <a
-          href="https://www.openstreetmap.org/copyright"
-          className="pointer-events-auto w-fit rounded bg-background px-2 py-1 text-xs underline"
-        >
-          &copy; OpenStreetMap contributors
-        </a>
+        {!compact && (
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            className="pointer-events-auto w-fit rounded bg-background px-2 py-1 text-xs underline"
+          >
+            &copy; OpenStreetMap contributors
+          </a>
+        )}
       </div>
       <div className="absolute right-4 bottom-4 z-10 flex items-end gap-2">
         <div className="absolute right-12 bottom-0 pointer-events-none grid grid-cols-3 gap-1 opacity-0 focus-within:pointer-events-auto focus-within:opacity-100">
@@ -254,17 +290,31 @@ export function CampusMap({
           >
             <Minus aria-hidden="true" />
           </Button>
-          <Button
-            type="button"
-            size="icon"
-            aria-label="My location"
-            onClick={locateUser}
-            disabled={locationStatus === "locating"}
-          >
-            <LocateFixed aria-hidden="true" />
-          </Button>
+          {!compact && (
+            <Button
+              type="button"
+              size="icon"
+              aria-label="My location"
+              onClick={locateUser}
+              disabled={isLocating}
+            >
+              <LocateFixed aria-hidden="true" />
+            </Button>
+          )}
         </div>
       </div>
+      {locationControl &&
+        createPortal(
+          <button
+            type="button"
+            className="cursor-pointer rounded text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground disabled:cursor-wait disabled:opacity-60"
+            onClick={locateUser}
+            disabled={isLocating}
+          >
+            Share location
+          </button>,
+          locationControl,
+        )}
     </figure>
   );
 }

@@ -1,20 +1,25 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 
-const CampusMap = lazy(async () => {
+const CampusMap = lazy(async function loadCampusMap() {
   const module = await import("./campus-map");
   return { default: module.CampusMap };
 });
 
-export function HomeCampusMap() {
+export function HomeCampusMap({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
+  const [locationControl, setLocationControl] = useState<HTMLDivElement | null>(
+    null,
+  );
 
   useEffect(function loadAfterPage() {
     let timer: number | undefined;
 
     function scheduleMap() {
-      timer = window.setTimeout(() => setReady(true), 0);
+      timer = window.setTimeout(function showMap() {
+        setReady(true);
+      }, 0);
     }
 
     if (document.readyState === "complete") {
@@ -35,17 +40,24 @@ export function HomeCampusMap() {
     </output>
   );
 
+  let map = loading;
+  if (ready) {
+    map = (
+      <Suspense fallback={loading}>
+        <CampusMap compact route={[]} locationControl={locationControl} />
+      </Suspense>
+    );
+  }
+
   return (
-    <div className="relative aspect-video overflow-hidden rounded-2xl border bg-muted/40">
-      <div className="absolute inset-0">
-        {ready ? (
-          <Suspense fallback={loading}>
-            <CampusMap compact route={[]} />
-          </Suspense>
-        ) : (
-          loading
-        )}
+    <>
+      <div className="space-y-2">
+        {children}
+        <div ref={setLocationControl} className="min-h-5" />
       </div>
-    </div>
+      <div className="relative aspect-video overflow-hidden rounded-2xl border bg-muted/40">
+        <div className="absolute inset-0">{map}</div>
+      </div>
+    </>
   );
 }

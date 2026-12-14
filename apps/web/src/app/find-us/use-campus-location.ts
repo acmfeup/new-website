@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   campusFocusOutline,
   campusWidth,
@@ -65,6 +65,23 @@ export function useCampusLocation(onLocated: (point: MapPoint) => void) {
   const [locationStatus, setLocationStatus] = useState<
     keyof typeof locationMessages | null
   >(null);
+
+  useEffect(
+    function hideLocationResult() {
+      if (!locationStatus || locationStatus === "locating") {
+        return;
+      }
+
+      const timer = window.setTimeout(function clearLocationStatus() {
+        setLocationStatus(null);
+      }, 5000);
+
+      return function cancelStatusTimeout() {
+        window.clearTimeout(timer);
+      };
+    },
+    [locationStatus],
+  );
 
   function locateUser() {
     setUserLocation(null);

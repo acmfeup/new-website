@@ -84,7 +84,7 @@ export function useCampusMapView() {
     changeZoom(0.8);
   }
 
-  function handleWheel(event: WheelEvent<SVGSVGElement>) {
+  function handleWheel(event: Pick<WheelEvent, "ctrlKey" | "deltaY">) {
     if (event.ctrlKey) {
       return;
     }

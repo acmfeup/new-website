@@ -168,30 +168,31 @@ export default function Home() {
       >
         <div className="container mx-auto px-4">
           <div className="mx-auto grid max-w-6xl items-center gap-8 rounded-3xl border bg-card p-6 shadow-sm sm:p-8 md:grid-cols-[2fr_3fr] md:gap-10 lg:p-10">
-            <div className="space-y-4">
-              <h2
-                id="campus-map-heading"
-                className="text-3xl font-bold text-foreground md:text-4xl"
-              >
-                FEUP Campus Map
-              </h2>
-              <p className="text-lg text-muted-foreground">
-                See how to get to ACM FEUP.
-              </p>
-              <div className="relative max-w-sm">
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
-                />
-                <input
-                  type="search"
-                  aria-label="Where are you?"
-                  placeholder="Where are you? e.g. 201"
-                  className="h-12 w-full rounded-full border bg-background pr-4 pl-12 text-base shadow-sm transition-shadow focus-visible:outline-2 focus-visible:outline-ring"
-                />
+            <HomeCampusMap>
+              <div className="space-y-4">
+                <h2
+                  id="campus-map-heading"
+                  className="text-3xl font-bold text-foreground md:text-4xl"
+                >
+                  FEUP Campus Map
+                </h2>
+                <p className="text-lg text-muted-foreground">
+                  See how to get to ACM FEUP.
+                </p>
+                <div className="relative max-w-sm">
+                  <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <input
+                    type="search"
+                    aria-label="Where are you?"
+                    placeholder="Where are you? e.g. 201"
+                    className="h-12 w-full rounded-full border bg-background pr-4 pl-12 text-base shadow-sm transition-shadow focus-visible:outline-2 focus-visible:outline-ring"
+                  />
+                </div>
               </div>
-            </div>
-            <HomeCampusMap />
+            </HomeCampusMap>
           </div>
         </div>
       </section>
