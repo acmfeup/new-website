@@ -1,58 +1,56 @@
-import { and, eq } from "drizzle-orm";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { db, pool } from "./client";
-import { departments, teamMembers } from "./schema";
+import { departments, events, teamMembers } from "./schema";
 import teamData from "./seed-data/team.json";
 
 async function seed() {
-  for (const department of teamData) {
-    const [insertedDept] = await db
-      .insert(departments)
-      .values({
-        name: department.name,
-        sortOrder: teamData.indexOf(department),
-      })
-      .onConflictDoUpdate({
-        target: departments.name,
-        set: {
-          sortOrder: teamData.indexOf(department),
-        },
-      })
-      .returning({ id: departments.id });
+  const eventsPath = resolve(__dirname, "../../../web/src/data/events.json");
+  const eventsText = await readFile(eventsPath, "utf8");
+  const eventsList = JSON.parse(eventsText);
 
-    for (const member of department.members) {
-      const existingMember = await db
-        .select({ id: teamMembers.id })
-        .from(teamMembers)
-        .where(
-          and(
-            eq(teamMembers.name, member.name),
-            eq(teamMembers.departmentId, insertedDept.id),
-          ),
-        );
+  await db.transaction(async (tx) => {
+    await tx.delete(teamMembers);
+    await tx.delete(departments);
+    await tx.delete(events);
 
-      if (existingMember.length > 0) {
-        await db
-          .update(teamMembers)
-          .set({
-            role: member.role,
-            photoUrl: member.photoUrl,
-            sortOrder: department.members.indexOf(member),
-            links: member.links,
-          })
-          .where(eq(teamMembers.id, existingMember[0].id));
-      } else {
-        await db.insert(teamMembers).values({
-          departmentId: insertedDept.id,
+    for (const [index, department] of teamData.entries()) {
+      const [savedDepartment] = await tx
+        .insert(departments)
+        .values({
+          name: department.name,
+          sortOrder: index,
+        })
+        .returning({ id: departments.id });
+
+      for (const [memberIndex, member] of department.members.entries()) {
+        await tx.insert(teamMembers).values({
+          departmentId: savedDepartment.id,
           name: member.name,
           role: member.role,
           photoUrl: member.photoUrl,
-          sortOrder: department.members.indexOf(member),
+          sortOrder: memberIndex,
           links: member.links,
         });
       }
     }
-  }
-  console.log("Seeded team data");
+
+    for (const event of eventsList) {
+      await tx.insert(events).values({
+        slug: event.slug,
+        title: event.title,
+        startsAt: new Date(event.startsAt),
+        endsAt: event.endsAt ? new Date(event.endsAt) : null,
+        location: event.location,
+        description: event.description,
+        coverImage: event.coverImage ?? null,
+        speakers: event.speakers ?? [],
+        organisers: event.organisers ?? [],
+        photos: event.photos ?? [],
+        links: event.links ?? [],
+      });
+    }
+  });
 }
 
 seed()

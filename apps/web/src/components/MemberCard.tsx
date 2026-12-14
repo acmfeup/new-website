@@ -6,10 +6,9 @@ import {
   Linkedin,
   type LucideIcon,
 } from "lucide-react";
-import Image from "next/image";
+import Avatar from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { getInitials } from "@/lib/initials";
 import { LINK_TYPES, type LinkType, type TeamMember } from "@/lib/team";
 
 const LINK_ICONS: Record<LinkType, LucideIcon> = {
@@ -35,23 +34,7 @@ export default function MemberCard({ member }: MemberCardProps) {
   return (
     <Card className="h-full border-border hover:shadow-lg transition-shadow duration-300">
       <CardContent className="flex h-full flex-col items-center gap-4 text-center">
-        {member.photoUrl ? (
-          <Image
-            src={member.photoUrl}
-            alt=""
-            width={128}
-            height={128}
-            unoptimized={member.photoUrl.startsWith("http")}
-            className="size-32 rounded-full object-cover"
-          />
-        ) : (
-          <div
-            aria-hidden
-            className="flex size-32 items-center justify-center rounded-full bg-primary/10 text-3xl font-semibold text-primary"
-          >
-            {getInitials(member.name)}
-          </div>
-        )}
+        <Avatar name={member.name} src={member.photoUrl} size="large" />
 
         <div className="space-y-1">
           <h3 className="text-lg font-semibold text-card-foreground wrap-break-word">

@@ -11,9 +11,10 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
-import type { HubRole } from "@/lib/hub";
+import Avatar from "@/components/Avatar";
+import type { HubUser } from "@/lib/hub";
 import { cn } from "@/lib/utils";
 import { HubMascot, useMascot } from "./HubMascot";
 
@@ -27,11 +28,16 @@ const sections = [
 const baseItemClass =
   "flex items-center gap-3 rounded-lg p-2.5 text-sm text-sidebar-foreground/70 hover:bg-background hover:text-sidebar-foreground disabled:opacity-50";
 
-export default function HubSidebar({ role }: { role: HubRole }) {
+export default function HubSidebar({
+  user,
+  onSignOut,
+}: {
+  user: HubUser;
+  onSignOut: () => void;
+}) {
   const pathname = usePathname();
-  const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
-  const mascot = useMascot(collapsed, setCollapsed, () => router.push("/"));
+  const mascot = useMascot(collapsed, setCollapsed, onSignOut);
   const isAnimating = mascot.phase !== null;
   const showLabels = !collapsed && mascot.phase !== "push";
   const labelClass = cn("sr-only", showLabels && "md:not-sr-only");
@@ -59,7 +65,7 @@ export default function HubSidebar({ role }: { role: HubRole }) {
       </Link>
       <nav className="ml-auto flex gap-1 md:ml-0 md:flex-col">
         {sections
-          .filter((section) => !(section.staffOnly && role === "member"))
+          .filter((section) => !(section.staffOnly && user.role === "member"))
           .map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
@@ -83,7 +89,7 @@ export default function HubSidebar({ role }: { role: HubRole }) {
           className={itemClass}
         >
           <LogOut className="size-5 shrink-0" />
-          <span className={labelClass}>Log out</span>
+          <span className={labelClass}>Sign out</span>
         </button>
         <button
           type="button"
@@ -100,6 +106,23 @@ export default function HubSidebar({ role }: { role: HubRole }) {
             {collapsed ? "Expand" : "Collapse"}
           </span>
         </button>
+        <div className="md:mt-1 md:border-t md:border-sidebar-border md:pt-2">
+          <Link
+            href="/hub/profile"
+            className={cn(
+              "flex items-center gap-3 rounded-lg p-2 hover:bg-background",
+              collapsed && "md:justify-center",
+            )}
+          >
+            <Avatar name={user.name} src={user.image} size="small" />
+            <div className={cn(labelClass, "min-w-0")}>
+              <p className="truncate text-sm font-medium">{user.name}</p>
+              <p className="truncate text-xs text-sidebar-foreground/60">
+                {user.email}
+              </p>
+            </div>
+          </Link>
+        </div>
       </div>
       <HubMascot {...mascot} collapsed={collapsed} />
     </aside>
