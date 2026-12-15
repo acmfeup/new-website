@@ -1,10 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  campusFocusOutline,
-  campusWidth,
-  initialView,
-  type MapPoint,
-} from "./campus-map-geometry";
+import { campusFocusOutline, type MapPoint } from "./campus-map-geometry";
 
 export const locationMessages = {
   locating: "Getting your location…",
@@ -20,22 +15,35 @@ function projectLocation({
   longitude,
   accuracy,
 }: GeolocationCoordinates) {
-  const tilesPerWorld = 2 ** 18;
-  const unitsPerTile = campusWidth / 5;
-  const latitudeRadians = (latitude * Math.PI) / 180;
-  const column = ((longitude + 180) / 360) * tilesPerWorld;
-  const row =
-    ((1 - Math.asinh(Math.tan(latitudeRadians)) / Math.PI) / 2) * tilesPerWorld;
-  const unitsPerMeter =
-    (tilesPerWorld * unitsPerTile) /
-    (2 * Math.PI * 6378137 * Math.cos(latitudeRadians));
+  const earthRadius = 6378137;
+  const radiansPerDegree = Math.PI / 180;
+  const referenceLatitude = 41.17722124072312;
+  const referenceLongitude = -8.595768245480496;
+  const latitudeRadians = latitude * radiansPerDegree;
+  const referenceLatitudeRadians = referenceLatitude * radiansPerDegree;
+
+  const east =
+    (longitude - referenceLongitude) * radiansPerDegree * earthRadius;
+  const south =
+    (Math.asinh(Math.tan(referenceLatitudeRadians)) -
+      Math.asinh(Math.tan(latitudeRadians))) *
+    earthRadius;
+
+  const maxSvgUnitsPerProjectedMeter = 0.9234527570712322;
 
   return {
     point: {
-      x: initialView.x + (column - 124809.8) * unitsPerTile,
-      y: initialView.y + (row - 98110) * unitsPerTile,
+      x:
+        367.11936516605317 +
+        0.9004991094377129 * east +
+        0.062251983586467025 * south,
+      y:
+        361.27819958445474 -
+        0.0793404663916647 * east +
+        0.9170853472082173 * south,
     },
-    accuracyRadius: accuracy * unitsPerMeter,
+    accuracyRadius:
+      (accuracy * maxSvgUnitsPerProjectedMeter) / Math.cos(latitudeRadians),
   };
 }
 
