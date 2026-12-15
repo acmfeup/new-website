@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import type { VertexId } from "@/data/campus-graph";
+import type { MapPoint } from "./campus-map-geometry";
 import {
   type CampusFloor,
   CampusMapLayers,
@@ -26,10 +27,12 @@ export function CampusMap({
   route,
   compact = false,
   locationControl,
+  onLocated,
 }: {
   route: readonly VertexId[];
   compact?: boolean;
   locationControl?: HTMLDivElement | null;
+  onLocated?: (point: MapPoint) => void;
 }) {
   const [ghostEnabled, setGhostEnabled] = useState(false);
   const [selectedFloors, setSelectedFloors] = useState<readonly CampusFloor[]>(
@@ -57,8 +60,12 @@ export function CampusMap({
     endDrag,
     placePin,
   } = useCampusMapView();
-  const { locateUser, locationStatus, userLocation } =
-    useCampusLocation(centerOn);
+  const { locateUser, locationStatus, userLocation } = useCampusLocation(
+    function handleLocated(point) {
+      centerOn(point);
+      onLocated?.(point);
+    },
+  );
   const isLocating = locationStatus === "locating";
   const mapRef = useRef<HTMLElement>(null);
 

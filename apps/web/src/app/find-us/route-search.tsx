@@ -3,8 +3,9 @@
 import { ArrowDownUp, ArrowRight, Search } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { VertexId } from "@/data/campus-graph";
+import { campusVertices, type VertexId } from "@/data/campus-graph";
 import { CampusMap } from "./campus-map";
+import type { MapPoint } from "./campus-map-geometry";
 import {
   findShortestRoute,
   getFloorChanges,
@@ -24,6 +25,20 @@ export function RouteSearch() {
   const [destination, setDestination] = useState("");
   const [route, setRoute] = useState<VertexId[]>([]);
   const [error, setError] = useState("");
+
+  function setStartFromLocation(point: MapPoint) {
+    const nearest = (Object.keys(campusVertices) as VertexId[])
+      .sort()
+      .reduce((closest, id) => {
+        const a = campusVertices[closest];
+        const b = campusVertices[id];
+        return Math.hypot(b.x - point.x, b.y - point.y) <
+          Math.hypot(a.x - point.x, a.y - point.y)
+          ? id
+          : closest;
+      });
+    setStart((current) => (current.trim() === "" ? nearest : current));
+  }
 
   function searchRoute(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -128,7 +143,7 @@ export function RouteSearch() {
         </form>
         <RoomSearch />
       </div>
-      <CampusMap route={route} />
+      <CampusMap route={route} onLocated={setStartFromLocation} />
     </>
   );
 }
