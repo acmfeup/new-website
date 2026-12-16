@@ -10,7 +10,7 @@ const floorChangeCost = 15;
 
 export function parseVertexId(value: string): VertexId | undefined {
   const id = value.trim();
-  if (/^\d{3}$/.test(id) && Object.hasOwn(campusVertices, id)) {
+  if (/^\d{3}(\d{2})?$/.test(id) && Object.hasOwn(campusVertices, id)) {
     return id as VertexId;
   }
 }

@@ -1,15 +1,43 @@
-import { buildingJVertices } from "./campus/building-j";
+import { j } from "./campus/j";
+import { k } from "./campus/k";
 import { outdoorVertices } from "./campus/outdoor";
 import { pavilionVertices } from "./campus/pavilions-b";
 
-export const campusVertices = {
+export type VertexId = string;
+export type CampusEdge = readonly [VertexId, VertexId, weight?: number];
+
+export const campusVertices: Record<
+  VertexId,
+  { x: number; y: number; floor: -1 | 0 | 1 | 2 | 3 | 4 }
+> = {
   ...outdoorVertices,
   ...pavilionVertices,
-  ...buildingJVertices,
-} as const;
+  "17001": { x: 430.45, y: 137, floor: 1 },
+  "17002": { x: 408, y: 137, floor: 1 },
+  "17003": { x: 396, y: 181.7, floor: 1 },
+  "11079": { x: 402, y: 141, floor: 1 },
+};
 
-export type VertexId = keyof typeof campusVertices;
-export type CampusEdge = readonly [VertexId, VertexId, weight?: number];
+const indoorEdges: CampusEdge[] = [];
+for (const plan of [j, k]) {
+  for (const [floor, points] of Object.entries(plan.floors)) {
+    const elevation = Number(floor) + plan.offset;
+    if (
+      elevation !== 1 &&
+      elevation !== 2 &&
+      elevation !== 3 &&
+      elevation !== 4
+    ) {
+      throw new Error("Unsupported J or K elevation");
+    }
+    for (const [id, x, y, , ...neighbors] of points) {
+      campusVertices[id] = { x, y, floor: elevation };
+      for (const neighbor of neighbors) {
+        indoorEdges.push([id, neighbor]);
+      }
+    }
+  }
+}
 
 export const campusEdges = [
   ["902", "903"],
@@ -72,14 +100,18 @@ export const campusEdges = [
   ["112", "113"],
   ["113", "114"],
   ["114", "117"],
-  ["117", "118"],
-  ["117", "119"],
-  ["118", "119"],
+  ["117", "17003"],
+  ["17003", "119"],
+  ["17003", "15001"],
   ["119", "120"],
   ["120", "121"],
   ["121", "116"],
   ["116", "115"],
-  ["116", "117"],
+  ["116", "17001"],
+  ["17001", "117"],
+  ["17001", "17002"],
+  ["17002", "11079"],
+  ["11079", "11080"],
   ["115", "114"],
   ["113", "111"],
   ["913", "002"],
@@ -121,7 +153,5 @@ export const campusEdges = [
   ["204", "304"],
   ["205", "305"],
   ["206", "306"],
-  ["118", "207"],
-  ["207", "307"],
-  ["307", "401"],
+  ...indoorEdges,
 ] as const satisfies readonly CampusEdge[];
