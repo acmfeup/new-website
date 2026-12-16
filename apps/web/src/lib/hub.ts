@@ -1,5 +1,5 @@
 import data from "@/data/hub.json";
-import { API_URL } from "@/lib/auth";
+import { API_URL } from "@/lib/api";
 import type { MemberLink, TeamMember } from "@/lib/team";
 
 export type HubRole = "member" | "event_editor" | "admin";
