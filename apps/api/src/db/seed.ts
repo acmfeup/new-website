@@ -2,13 +2,9 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { db, pool } from "./client";
 import { departments, events, teamMembers } from "./schema";
+import teamData from "./seed-data/team.json";
 
 async function seed() {
-  const departmentsPath = resolve(__dirname, "../../../web/src/data/team.json");
-  const departmentsText = await readFile(departmentsPath, "utf8");
-
-  const departmentsList = JSON.parse(departmentsText);
-
   const eventsPath = resolve(__dirname, "../../../web/src/data/events.json");
   const eventsText = await readFile(eventsPath, "utf8");
   const eventsList = JSON.parse(eventsText);
@@ -18,7 +14,7 @@ async function seed() {
     await tx.delete(departments);
     await tx.delete(events);
 
-    for (const [index, department] of departmentsList.entries()) {
+    for (const [index, department] of teamData.entries()) {
       const [savedDepartment] = await tx
         .insert(departments)
         .values({
