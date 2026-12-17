@@ -3,7 +3,11 @@
 import { ArrowDownUp, ArrowRight, Search } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { campusVertices, type VertexId } from "@/data/campus-graph";
+import {
+  campusVertices,
+  roomVertices,
+  type VertexId,
+} from "@/data/campus-graph";
 import { CampusMap } from "./campus-map";
 import type { MapPoint } from "./campus-map-geometry";
 import {
@@ -14,12 +18,6 @@ import {
 
 const inputClassName =
   "h-10 w-full rounded-md border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-ring";
-const roomVertices = new Map<string, VertexId>([
-  ["B001", "017"],
-  ["B002", "017"],
-  ["B003", "017"],
-]);
-
 export function RouteSearch() {
   const [start, setStart] = useState("");
   const [destination, setDestination] = useState("");
@@ -46,7 +44,7 @@ export function RouteSearch() {
     const to = parseVertexId(destination);
     if (from === undefined || to === undefined) {
       setRoute([]);
-      setError("Enter valid vertex numbers for both endpoints.");
+      setError("Enter valid room codes or vertex numbers for both endpoints.");
       return;
     }
     const path = findShortestRoute(from, to);
@@ -88,7 +86,7 @@ export function RouteSearch() {
               <input
                 aria-label="Start"
                 name="start"
-                placeholder="Start"
+                placeholder="Start · room or ID"
                 value={start}
                 onChange={function updateStart(event) {
                   setStart(event.target.value);
@@ -99,7 +97,7 @@ export function RouteSearch() {
               <input
                 aria-label="Destination"
                 name="destination"
-                placeholder="Destination"
+                placeholder="Destination · room or ID"
                 value={destination}
                 onChange={function updateDestination(event) {
                   setDestination(event.target.value);
@@ -130,11 +128,19 @@ export function RouteSearch() {
           </div>
           <output className="block">
             {(error || route.length > 0) && (
-              <span className="mt-2 block rounded-md border bg-background px-3 py-2 text-sm shadow-sm">
+              <span className="mt-2 block max-h-36 overflow-auto rounded-md border bg-background px-3 py-2 text-sm shadow-sm">
+                {route.some(function estimated(id) {
+                  return campusVertices[id].estimated;
+                }) && (
+                  <span className="block font-semibold">
+                    Estimated route · Check access on site
+                  </span>
+                )}
                 {error || route.join(" → ")}
                 {getFloorChanges(route).map(({ from, to, start, end }) => (
                   <span key={`${from}-${to}`} className="block">
-                    Floor {start.floor} to {end.floor} ({from} → {to})
+                    {start.building} floor {start.floor} to {end.building} floor{" "}
+                    {end.floor} ({from} → {to})
                   </span>
                 ))}
               </span>

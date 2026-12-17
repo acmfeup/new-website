@@ -1,6 +1,7 @@
 import {
   campusEdges,
   campusVertices,
+  roomVertices,
   type VertexId,
 } from "../../data/campus-graph";
 
@@ -8,7 +9,11 @@ const basementDistanceMultiplier = 1.35;
 const floorChangeCost = 15;
 
 export function parseVertexId(value: string): VertexId | undefined {
-  let id = value.trim();
+  let id = value.trim().toUpperCase();
+  const room = roomVertices.get(id);
+  if (room) {
+    return room;
+  }
   if (/^\d{3}$/.test(id)) {
     id = `${id[0]}00${id.slice(1)}`;
   }

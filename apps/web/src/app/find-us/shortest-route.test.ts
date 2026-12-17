@@ -87,8 +87,8 @@ describe("Campus navigation", function campus() {
     expect(findShortestRoute("90001", "10019")).toContain("00007");
   });
   it("routes between J and K via the outdoor paths", function buildings() {
-    const start = parseVertexId(" 25016 ");
-    const end = parseVertexId("16023");
+    const start = parseVertexId(" j101 ");
+    const end = parseVertexId("k001");
     if (!start || !end) {
       throw new Error("Missing room code");
     }
