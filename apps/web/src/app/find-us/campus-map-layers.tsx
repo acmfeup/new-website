@@ -12,8 +12,11 @@ export const floorColors = {
   2: "#b45309",
   3: "#be123c",
   4: "var(--accent)",
+  5: "#0f766e",
+  6: "#be185d",
+  7: "#4338ca",
 };
-export const campusFloors = [-1, 0, 1, 2, 3, 4] as const;
+export const campusFloors = [-1, 0, 1, 2, 3, 4, 5, 6, 7] as const;
 export type CampusFloor = (typeof campusFloors)[number];
 const ghostOpacity = 0.25;
 

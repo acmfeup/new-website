@@ -1,3 +1,8 @@
+import { a } from "./campus/a";
+import { b } from "./campus/b";
+import { c } from "./campus/c";
+import { d } from "./campus/d";
+import { g } from "./campus/g";
 import { j } from "./campus/j";
 import { k } from "./campus/k";
 import { outdoorVertices } from "./campus/outdoor";
@@ -8,7 +13,7 @@ export type CampusEdge = readonly [VertexId, VertexId, weight?: number];
 
 export const campusVertices: Record<
   VertexId,
-  { x: number; y: number; floor: -1 | 0 | 1 | 2 | 3 | 4 }
+  { x: number; y: number; floor: -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 }
 > = {
   ...outdoorVertices,
   ...pavilionVertices,
@@ -18,28 +23,44 @@ export const campusVertices: Record<
   "11079": { x: 402, y: 141, floor: 1 },
 };
 
+function currentVertexId(id: VertexId): VertexId {
+  if (id.length === 5 && id.slice(1, 3) === "00") {
+    const legacy = id[0] + id.slice(3);
+    if (Object.hasOwn(campusVertices, legacy)) {
+      return legacy;
+    }
+  }
+  return id;
+}
+
 const indoorEdges: CampusEdge[] = [];
-for (const plan of [j, k]) {
+for (const plan of [a, b, c, d, g, j, k]) {
   for (const [floor, points] of Object.entries(plan.floors)) {
     const elevation = Number(floor) + plan.offset;
     if (
+      elevation !== -1 &&
+      elevation !== 0 &&
       elevation !== 1 &&
       elevation !== 2 &&
       elevation !== 3 &&
-      elevation !== 4
+      elevation !== 4 &&
+      elevation !== 5 &&
+      elevation !== 6 &&
+      elevation !== 7
     ) {
-      throw new Error("Unsupported J or K elevation");
+      throw new Error("Unsupported campus elevation");
     }
     for (const [id, x, y, , ...neighbors] of points) {
-      campusVertices[id] = { x, y, floor: elevation };
+      const vertex = currentVertexId(id);
+      campusVertices[vertex] = { x, y, floor: elevation };
       for (const neighbor of neighbors) {
-        indoorEdges.push([id, neighbor]);
+        indoorEdges.push([vertex, currentVertexId(neighbor)]);
       }
     }
   }
 }
 
-export const campusEdges = [
+const existingEdges: readonly CampusEdge[] = [
   ["902", "903"],
   ["917", "903"],
   ["904", "903"],
@@ -153,5 +174,18 @@ export const campusEdges = [
   ["204", "304"],
   ["205", "305"],
   ["206", "306"],
-  ...indoorEdges,
+  ["903", "90450"],
+  ["917", "90448"],
+  ["015", "016"],
+  ["111", "19001"],
 ] as const satisfies readonly CampusEdge[];
+
+const edgeKeys = new Set<string>();
+export const campusEdges: CampusEdge[] = [];
+for (const edge of [...indoorEdges, ...existingEdges]) {
+  const key = [edge[0], edge[1]].sort().join("-");
+  if (!edgeKeys.has(key)) {
+    campusEdges.push(edge);
+    edgeKeys.add(key);
+  }
+}
