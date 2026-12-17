@@ -20,6 +20,7 @@ import {
   campusFloors,
   floorColors,
 } from "./campus-map-layers";
+import { GraphControls, initialFilters } from "./graph-controls";
 import { locationMessages, useCampusLocation } from "./use-campus-location";
 import { useCampusMapView } from "./use-campus-map-view";
 
@@ -34,6 +35,8 @@ export function CampusMap({
   locationControl?: HTMLDivElement | null;
   onLocated?: (point: MapPoint) => void;
 }) {
+  const [filters, setFilters] = useState(initialFilters);
+  const [selected, inspect] = useState<string>();
   const [ghostEnabled, setGhostEnabled] = useState(false);
   const [selectedFloors, setSelectedFloors] = useState<readonly CampusFloor[]>(
     [],
@@ -47,7 +50,6 @@ export function CampusMap({
     width,
     height,
     pin,
-    zoom,
     canZoomIn,
     canZoomOut,
     zoomIn,
@@ -134,14 +136,18 @@ export function CampusMap({
         onWheel={wheelHandler}
         onPointerDown={startDrag}
         onPointerMove={moveDrag}
-        onPointerUp={placePin}
+        onPointerUp={function selectPoint(event) {
+          placePin(event, inspect);
+        }}
         onLostPointerCapture={endDrag}
       >
         <CampusMapLayers
           route={route}
+          filters={filters}
+          selected={selected}
           ghostEnabled={ghostEnabled}
           selectedFloors={selectedFloors}
-          graphScale={0.8 / Math.sqrt(Math.max(1, zoom))}
+          graphScale={Math.min(1.5, (3.2 * width) / viewportWidth)}
         />
         {pin && (
           <g
@@ -180,10 +186,10 @@ export function CampusMap({
         <aside
           aria-label="Graph controls"
           hidden={compact}
-          className="pointer-events-auto w-fit space-y-2 rounded-md border bg-background px-3 py-2 shadow-sm"
+          className="pointer-events-auto max-h-[42vh] max-w-full overflow-auto w-fit space-y-2 rounded-md border bg-background px-3 py-2 shadow-sm"
         >
           <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold">Floors</div>
+            <div className="text-xs font-semibold">Levels</div>
             <Button
               type="button"
               size="sm"
@@ -225,6 +231,11 @@ export function CampusMap({
               );
             })}
           </ul>
+          <GraphControls
+            filters={filters}
+            update={setFilters}
+            selected={selected}
+          />
         </aside>
         {!compact && (
           <a

@@ -1,26 +1,30 @@
+import { memo } from "react";
 import {
   campusEdges,
   campusVertices,
   type VertexId,
 } from "@/data/campus-graph";
+import { type GraphFilters, typeColors } from "./graph-controls";
 import { getFloorChanges } from "./shortest-route";
 
-export const floorColors: Record<number, string> = {
+export const floorColors = {
   [-1]: "#1d4ed8",
   0: "#047857",
   1: "#7e22ce",
   2: "#b45309",
   3: "#be123c",
   4: "var(--accent)",
-  5: "#0f766e",
-  6: "#be185d",
-  7: "#4338ca",
+  5: "var(--color-teal-700)",
+  6: "var(--color-pink-600)",
+  7: "var(--color-indigo-800)",
 };
 export const campusFloors = [-1, 0, 1, 2, 3, 4, 5, 6, 7] as const;
 export type CampusFloor = (typeof campusFloors)[number];
 const ghostOpacity = 0.25;
 
-export function CampusMapLayers({
+export const CampusMapLayers = memo(function CampusMapLayers({
+  filters,
+  selected,
   route,
   ghostEnabled,
   selectedFloors,
@@ -30,7 +34,97 @@ export function CampusMapLayers({
   ghostEnabled: boolean;
   selectedFloors: readonly CampusFloor[];
   graphScale: number;
+  filters: GraphFilters;
+  selected?: string;
 }) {
+  const visible = new Map<string, boolean>();
+  let normal = "",
+    ghost = "";
+  if (selectedFloors.length > 0 || ghostEnabled) {
+    for (const [id, v] of Object.entries(campusVertices)) {
+      if (filters.building && v.building !== filters.building) {
+        continue;
+      }
+      if (
+        (!filters.showEstimates && v.estimated) ||
+        filters.hidden.includes(v.type)
+      ) {
+        continue;
+      }
+      const active = selectedFloors.includes(v.elevation as CampusFloor);
+      if (active || ghostEnabled) {
+        visible.set(id, active);
+      }
+    }
+    for (const [from, to] of campusEdges) {
+      if (!visible.has(from) || !visible.has(to)) {
+        continue;
+      }
+      const a = campusVertices[from],
+        b = campusVertices[to];
+      const segment = `M${a.x} ${a.y}L${b.x} ${b.y}`;
+      if (visible.get(from) && visible.get(to)) {
+        normal += segment;
+      } else {
+        ghost += segment;
+      }
+    }
+  }
+  function marker(id: string, active: boolean) {
+    const v = campusVertices[id];
+    let color = floorColors[v.elevation as CampusFloor];
+    if (filters.byType) {
+      color = typeColors[v.type];
+    }
+    let radius = 2.3;
+    if (filters.showIds) {
+      radius = 5;
+    }
+    let opacity = ghostOpacity;
+    if (active) {
+      opacity = 1;
+    }
+    return (
+      <g
+        key={id}
+        data-vertex={id}
+        className="cursor-pointer"
+        transform={`translate(${v.x} ${v.y}) scale(${graphScale})`}
+        opacity={opacity}
+      >
+        <title>
+          {id} · {v.building} · Floor {v.floor} · {v.type} {v.code}
+        </title>
+        {selected === id && (
+          <circle r={radius + 1.6} className="fill-none stroke-red-600" />
+        )}
+        <circle
+          r={radius}
+          fill={color}
+          className="stroke-white"
+          strokeWidth={0.55}
+        />
+        {filters.showIds && (
+          <text
+            textAnchor="middle"
+            dominantBaseline="central"
+            className="fill-white text-[3px] font-semibold"
+          >
+            {id}
+          </text>
+        )}
+      </g>
+    );
+  }
+  const activePoints = [],
+    ghostPoints = [];
+  for (const [id, active] of visible) {
+    if (active) {
+      activePoints.push(marker(id, true));
+    } else {
+      ghostPoints.push(marker(id, false));
+    }
+  }
   return (
     <>
       <image
@@ -40,33 +134,13 @@ export function CampusMapLayers({
         width={1640}
         height={636}
       />
-      <g>
-        <title>Campus navigation graph</title>
-        {campusEdges.map(function renderEdge([from, to]) {
-          const start = campusVertices[from];
-          const end = campusVertices[to];
 
-          const selected =
-            selectedFloors.some((floor) => floor === start.elevation) &&
-            selectedFloors.some((floor) => floor === end.elevation);
-
-          if (!selected && !ghostEnabled) {
-            return null;
-          }
-
-          return (
-            <line
-              key={`${from}-${to}`}
-              x1={start.x}
-              y1={start.y}
-              x2={end.x}
-              y2={end.y}
-              className="stroke-blue-600"
-              strokeWidth={1.5 * graphScale}
-              opacity={selected ? 1 : ghostOpacity}
-            />
-          );
-        })}
+      <g className="fill-none stroke-blue-600" strokeWidth={graphScale}>
+        <path d={ghost} opacity={ghostOpacity} />
+        <path d={normal} />
+      </g>
+      {ghostPoints}
+      <g pointerEvents="none">
         {route.length > 1 && (
           <polyline
             points={route
@@ -76,7 +150,7 @@ export function CampusMapLayers({
               })
               .join(" ")}
             className="fill-none stroke-red-600"
-            strokeWidth="3"
+            strokeWidth={3 * graphScale}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -84,48 +158,18 @@ export function CampusMapLayers({
         {getFloorChanges(route).map(({ from, to, start, end }) => (
           <g
             key={`${from}-${to}`}
-            transform={`translate(${(start.x + end.x) / 2} ${(start.y + end.y) / 2})`}
+            transform={`translate(${(start.x + end.x) / 2} ${(start.y + end.y) / 2}) scale(${graphScale})`}
           >
-            <title>{`Level ${start.elevation} to ${end.elevation}`}</title>
+            <title>{`${start.building} floor ${start.floor} to ${end.building} floor ${end.floor}`}</title>
             <path
               d="M0 -6 L6 0 L0 6 L-6 0 Z"
               className="fill-background stroke-red-600"
-              strokeWidth="2"
+              strokeWidth={1.5}
             />
           </g>
         ))}
-        {Object.entries(campusVertices).map(function renderVertex([
-          id,
-          { x, y, elevation },
-        ]) {
-          const selected = selectedFloors.some((floor) => floor === elevation);
-
-          if (!selected && !ghostEnabled) {
-            return null;
-          }
-
-          return (
-            <g
-              key={id}
-              transform={`translate(${x} ${y}) scale(${graphScale})`}
-              opacity={selected ? 1 : ghostOpacity}
-            >
-              <circle
-                r="4.5"
-                fill={floorColors[elevation]}
-                className="stroke-white"
-              />
-              <text
-                textAnchor="middle"
-                dominantBaseline="central"
-                className="fill-white text-[6px] font-semibold"
-              >
-                {id}
-              </text>
-            </g>
-          );
-        })}
       </g>
+      {activePoints}
     </>
   );
-}
+});

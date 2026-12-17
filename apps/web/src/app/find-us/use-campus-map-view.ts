@@ -33,6 +33,7 @@ export function useCampusMapView() {
     x: number;
     y: number;
     moved: boolean;
+    vertex?: string;
   } | null>(null);
   const baseWidth = Math.min(mapWidth, campusHeight * aspectRatio);
   const baseHeight = Math.min(campusHeight, mapWidth / aspectRatio);
@@ -69,7 +70,7 @@ export function useCampusMapView() {
   function changeZoom(factor: number) {
     setView(function zoomView(current) {
       const zoom = Math.min(
-        8,
+        48,
         Math.max(minZoom, Math.max(minZoom, current.zoom) * factor),
       );
       return { ...current, zoom };
@@ -105,6 +106,10 @@ export function useCampusMapView() {
       x: event.clientX,
       y: event.clientY,
       moved: false,
+      vertex:
+        (event.target as Element)
+          .closest("[data-vertex]")
+          ?.getAttribute("data-vertex") || undefined,
     };
   }
 
@@ -183,7 +188,10 @@ export function useCampusMapView() {
     }
   }
 
-  function placePin(event: PointerEvent<SVGSVGElement>) {
+  function placePin(
+    event: PointerEvent<SVGSVGElement>,
+    inspect: (id?: string) => void,
+  ) {
     const gesture = drag.current;
     const transform = event.currentTarget.getScreenCTM();
     if (
@@ -192,6 +200,11 @@ export function useCampusMapView() {
       event.button === 0 &&
       transform
     ) {
+      inspect(gesture.vertex);
+      if (gesture.vertex) {
+        endDrag(event);
+        return;
+      }
       const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
         transform.inverse(),
       );
@@ -213,7 +226,7 @@ export function useCampusMapView() {
     height,
     pin,
     zoom,
-    canZoomIn: view.zoom < 8,
+    canZoomIn: view.zoom < 48,
     canZoomOut: zoom > minZoom,
     zoomIn,
     zoomOut,
