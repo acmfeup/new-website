@@ -5,7 +5,7 @@ import {
 } from "@/data/campus-graph";
 import { getFloorChanges } from "./shortest-route";
 
-export const floorColors = {
+export const floorColors: Record<number, string> = {
   [-1]: "#1d4ed8",
   0: "#047857",
   1: "#7e22ce",
@@ -47,8 +47,8 @@ export function CampusMapLayers({
           const end = campusVertices[to];
 
           const selected =
-            selectedFloors.includes(start.floor) &&
-            selectedFloors.includes(end.floor);
+            selectedFloors.some((floor) => floor === start.elevation) &&
+            selectedFloors.some((floor) => floor === end.elevation);
 
           if (!selected && !ghostEnabled) {
             return null;
@@ -86,7 +86,7 @@ export function CampusMapLayers({
             key={`${from}-${to}`}
             transform={`translate(${(start.x + end.x) / 2} ${(start.y + end.y) / 2})`}
           >
-            <title>{`Floor ${start.floor} to ${end.floor}`}</title>
+            <title>{`Level ${start.elevation} to ${end.elevation}`}</title>
             <path
               d="M0 -6 L6 0 L0 6 L-6 0 Z"
               className="fill-background stroke-red-600"
@@ -96,9 +96,9 @@ export function CampusMapLayers({
         ))}
         {Object.entries(campusVertices).map(function renderVertex([
           id,
-          { x, y, floor },
+          { x, y, elevation },
         ]) {
-          const selected = selectedFloors.includes(floor);
+          const selected = selectedFloors.some((floor) => floor === elevation);
 
           if (!selected && !ghostEnabled) {
             return null;
@@ -112,7 +112,7 @@ export function CampusMapLayers({
             >
               <circle
                 r="4.5"
-                fill={floorColors[floor]}
+                fill={floorColors[elevation]}
                 className="stroke-white"
               />
               <text
