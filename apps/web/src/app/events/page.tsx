@@ -11,7 +11,7 @@ export default async function EventsPage() {
   const events = await getPastEvents();
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="min-h-[calc(100dvh-4rem)] bg-background">
       <section className="bg-primary text-primary-foreground">
         <div className="container mx-auto px-4 py-16 text-center md:py-24">
           <h1 className="text-4xl font-bold text-balance md:text-5xl">

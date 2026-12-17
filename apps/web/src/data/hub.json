@@ -1,9 +1,10 @@
 {
-  "user": {
+  "profile": {
     "id": 1,
     "name": "Rodrigo Dias",
-    "department": "Development",
-    "role": "editor"
+    "role": "Developer",
+    "photoUrl": null,
+    "links": [{ "type": "github", "url": "https://github.com/acmfeup" }]
   },
   "events": [
     {

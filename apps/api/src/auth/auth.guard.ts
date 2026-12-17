@@ -2,11 +2,15 @@ import type { IncomingMessage } from "node:http";
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from "@nestjs/common";
+import { Reflector } from "@nestjs/core";
 import { fromNodeHeaders } from "better-auth/node";
+import type { UserRole } from "../db/schema";
 import { auth } from "./auth";
+import { hasAllowedRole, ROLES_KEY } from "./roles";
 
 export type AuthSession = NonNullable<
   Awaited<ReturnType<typeof auth.api.getSession>>
@@ -17,12 +21,10 @@ export type AuthedRequest = IncomingMessage & {
   session: AuthSession["session"];
 };
 
-/**
- * `@UseGuards(AuthGuard)` on a controller or route: 401 without a valid
- * session cookie, otherwise `req.user` and `req.session` are set.
- */
 @Injectable()
 export class AuthGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector) {}
+
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<AuthedRequest>();
     const result = await auth.api.getSession({
@@ -31,6 +33,14 @@ export class AuthGuard implements CanActivate {
 
     if (!result) {
       throw new UnauthorizedException();
+    }
+
+    const roles = this.reflector.getAllAndOverride<readonly UserRole[] | null>(
+      ROLES_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (roles && !hasAllowedRole(result.user.role, roles)) {
+      throw new ForbiddenException();
     }
 
     req.user = result.user;

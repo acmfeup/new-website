@@ -4,8 +4,9 @@
 #   bash infra/setup-gcp.sh <PROJECT_ID>
 #
 # Safe to run again: existing resources are left as they are, and IAM bindings
-# are additive. It asks for the Neon connection string and the Google OAuth
-# client without echoing them; press Enter to keep the ones already stored. The .github/workflows/deploy-api.yml
+# are additive. It asks for the Neon connection string, the Google OAuth client
+# and the Neon storage keys without echoing them; press Enter to keep the ones
+# already stored. The .github/workflows/deploy-api.yml
 # workflow relies on every name below.
 set -euo pipefail
 
@@ -93,8 +94,11 @@ unset url
 # version signs everyone out. The Google OAuth client is created by hand in the
 # console (APIs & Services > Credentials > OAuth client ID, type "Web
 # application", redirect URI https://$API_DOMAIN/api/auth/callback/google).
-AUTH_SECRETS=(better-auth-secret google-client-id google-client-secret)
-for name in "${AUTH_SECRETS[@]}"; do
+# The image bucket's keys come from `neon credentials create --scope
+# storage:read --scope storage:write` on the production branch: token_id is the
+# key id, s3_secret_access_key the secret. Neon shows them only once.
+APP_SECRETS=(better-auth-secret google-client-id google-client-secret s3-access-key-id s3-secret-access-key)
+for name in "${APP_SECRETS[@]}"; do
   step "Secret '$name'"
   if ! exists gcloud secrets describe "$name"; then
     gcloud secrets create "$name" --replication-policy=user-managed --locations="$REGION"
@@ -110,7 +114,7 @@ for name in "${AUTH_SECRETS[@]}"; do
     continue
   fi
   while true; do
-    prompt="Google OAuth $name"
+    prompt="$name"
     [ -n "$has_version" ] && prompt="$prompt (Enter keeps the current one)"
     read -rsp "$prompt: " value
     echo
@@ -136,7 +140,7 @@ fi
 
 step "Permissions"
 # Runtime: read these secrets, nothing else.
-for name in "$SECRET" "${AUTH_SECRETS[@]}"; do
+for name in "$SECRET" "${APP_SECRETS[@]}"; do
   retry gcloud secrets add-iam-policy-binding "$name" --member="serviceAccount:$RUNTIME_SA" \
     --role=roles/secretmanager.secretAccessor >/dev/null
 done

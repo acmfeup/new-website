@@ -10,10 +10,10 @@ export const personas = {
     email: "member@acmfeup.test",
     role: "member",
   },
-  editor: {
-    name: "Editor (dev)",
+  event_editor: {
+    name: "Event editor (dev)",
     email: "editor@acmfeup.test",
-    role: "editor",
+    role: "event_editor",
   },
   admin: { name: "Admin (dev)", email: "admin@acmfeup.test", role: "admin" },
 } as const satisfies Record<

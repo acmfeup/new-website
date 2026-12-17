@@ -31,6 +31,11 @@ To override a setting, copy `.env.example` to `.env` at the repo root.
 
 > `--wait` matters: without it, `db:migrate` can run before Postgres accepts connections and fail without printing an error.
 
+### Test hub sign-in locally
+
+- **Without Google credentials**, run `pnpm --filter @acmfeup/api auth:dev-login event_editor`. Open [the login page](http://localhost:3000/login), paste the printed snippet into the browser's developer console, then open [the hub](http://localhost:3000/hub). This tests the signed-in hub and sign-out, but skips Google OAuth.
+- **To test Google OAuth**, set the development `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in your local `.env` and restart the API. The client must allow `http://localhost:4000/api/auth/callback/google`. Use a Workspace account whose email already exists in the local `users` table.
+
 ## Everyday commands
 
 Run these from the repo root.
@@ -60,6 +65,8 @@ The web app deploys on Vercel. The API deploys itself: on every merge to `main` 
 3. deploys the new image to the `api` Cloud Run service (europe-west1, scales to zero, at most 2 instances) without traffic, checks its `/health`, and only then moves traffic to it.
 
 If the migrations or the health check fail, the workflow stops and the previous version stays live. The database is on Neon (Frankfurt). Its connection string is stored only in Secret Manager (`database-url`): not in the repo, not in GitHub, and it never passes through the GitHub runner. GitHub gets short-lived credentials through Workload Identity Federation, and only for `deploy-api.yml` running on `main`. The code that workflow deploys runs with the connection string, so merging to `main` is as sensitive as holding the string itself.
+
+Uploaded images go to the `acmfeup-public` bucket in Neon Object Storage, on the same `production` branch. Anyone can read an object by its URL; listing the bucket and writing to it need the keys, stored in Secret Manager as `s3-access-key-id` and `s3-secret-access-key`. The bucket's access level cannot be changed, so files that must stay private need a separate private bucket. Neon keys apply to the whole branch, not to one bucket.
 
 The API is served at `https://api.acmfeup.eu`, not at its `run.app` address, so that it is on the same site as `www.acmfeup.eu`: cookies set from a `run.app` address would be third-party there, and Safari blocks them. This is a Cloud Run domain mapping, created by `infra/setup-gcp.sh`, plus a Cloudflare `CNAME api → ghs.googlehosted.com` record. That record must stay **DNS only** (grey cloud): Google issues and renews the certificate itself, and it cannot while Cloudflare proxies the name. The account that creates the mapping must first verify `acmfeup.eu` in Search Console (`gcloud domains verify acmfeup.eu`). `NEXT_PUBLIC_API_URL` on Vercel is `https://api.acmfeup.eu`. It is baked in at build time, so changing it needs a redeploy.
 
