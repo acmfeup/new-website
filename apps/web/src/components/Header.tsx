@@ -33,7 +33,9 @@ export function Header() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [mobileMenuOpen]);
 
-  if (pathname.startsWith("/hub")) return null;
+  if (pathname.startsWith("/hub") || pathname === "/find-us") {
+    return null;
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-primary-foreground/15 bg-primary/95 text-primary-foreground backdrop-blur supports-[backdrop-filter]:bg-primary/80">
