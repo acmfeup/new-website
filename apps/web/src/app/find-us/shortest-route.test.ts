@@ -98,6 +98,14 @@ describe("Campus navigation", function campus() {
     expect(route).toContain("17001");
     expect(route).not.toContain("10016");
   });
+  it("prefers the parallel interior corridor to B201", function interior() {
+    const route = findShortestRoute("90014", "22082");
+    expect(route).toContain("00011");
+    expect(route).toContain("00014");
+    expect(route).not.toContain("00015");
+    expect(route.at(-1)).toBe("22082");
+    expect(getFloorChanges(route)).toHaveLength(3);
+  });
   it("supports previous IDs and rejects unknown points", function ids() {
     expect(parseVertexId("901")).toBe("90001");
     expect(parseVertexId(" 00001 ")).toBe("00001");

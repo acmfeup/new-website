@@ -7,6 +7,7 @@ import {
 
 const basementDistanceMultiplier = 1.35;
 const floorChangeCost = 15;
+const outdoorDistanceMultiplier = 1.25;
 
 export function parseVertexId(value: string): VertexId | undefined {
   let id = value.trim().toUpperCase();
@@ -32,6 +33,12 @@ for (const [from, to] of campusEdges) {
   let cost = Math.hypot(b.x - a.x, b.y - a.y);
   if (a.elevation === -1 && b.elevation === -1) {
     cost *= basementDistanceMultiplier;
+  }
+  if (
+    (a.building === "Campus" || a.type === "outdoor") &&
+    (b.building === "Campus" || b.type === "outdoor")
+  ) {
+    cost *= outdoorDistanceMultiplier;
   }
   cost += Math.abs(b.elevation - a.elevation) * floorChangeCost;
   neighbors.get(from)?.set(to, cost);
