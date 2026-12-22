@@ -48,6 +48,16 @@ const plans: BuildingPlan[] = [
   t,
   u,
   x,
+  {
+    building: "Cantina",
+    offset: -1,
+    floors: { 0: [["98720", 378, 481, "entrance"]] },
+  },
+  {
+    building: "Pavilhão",
+    offset: -1,
+    floors: { 0: [["98721", 505, 417, "entrance"]] },
+  },
 ];
 export const campusVertices: Record<VertexId, CampusVertex> = {};
 export const roomVertices = new Map<string, VertexId>();
