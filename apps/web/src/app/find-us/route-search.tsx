@@ -1,20 +1,13 @@
 "use client";
 
-import { ArrowDownUp, ArrowRight, Search } from "lucide-react";
+import { ArrowDownUp, ArrowRight } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  campusVertices,
-  roomVertices,
-  type VertexId,
-} from "@/data/campus-graph";
+import { campusVertices, type VertexId } from "@/data/campus-graph";
 import { CampusMap } from "./campus-map";
 import type { MapPoint } from "./campus-map-geometry";
-import {
-  findShortestRoute,
-  getFloorChanges,
-  parseVertexId,
-} from "./shortest-route";
+import { resolveEndpoint, searchDestinations } from "./destination-search";
+import { findShortestRoute, getFloorChanges } from "./shortest-route";
 
 const inputClassName =
   "h-10 w-full rounded-md border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-ring";
@@ -40,11 +33,13 @@ export function RouteSearch() {
 
   function searchRoute(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const from = parseVertexId(start);
-    const to = parseVertexId(destination);
+    const from = resolveEndpoint(start);
+    const to = resolveEndpoint(destination);
     if (from === undefined || to === undefined) {
       setRoute([]);
-      setError("Enter valid room codes or vertex numbers for both endpoints.");
+      setError(
+        "Enter a place name, room code or vertex number for both endpoints.",
+      );
       return;
     }
     const path = findShortestRoute(from, to);
@@ -86,7 +81,7 @@ export function RouteSearch() {
               <input
                 aria-label="Start"
                 name="start"
-                placeholder="Start · room or ID"
+                placeholder="Start · place, room or ID"
                 value={start}
                 onChange={function updateStart(event) {
                   setStart(event.target.value);
@@ -97,7 +92,7 @@ export function RouteSearch() {
               <input
                 aria-label="Destination"
                 name="destination"
-                placeholder="Destination · room or ID"
+                placeholder="Destination · place, room or ID"
                 value={destination}
                 onChange={function updateDestination(event) {
                   setDestination(event.target.value);
@@ -147,60 +142,75 @@ export function RouteSearch() {
             )}
           </output>
         </form>
-        <RoomSearch />
+        <RoomSearch
+          onSelect={function selectDestination(name) {
+            setDestination(name);
+            clearRoute();
+          }}
+        />
       </div>
       <CampusMap route={route} onLocated={setStartFromLocation} />
     </>
   );
 }
 
-function RoomSearch() {
-  const [room, setRoom] = useState("");
-  const [roomResult, setRoomResult] = useState("");
-
-  function searchRoom(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const code = room.trim().toUpperCase();
-    const vertex = roomVertices.get(code);
-    if (vertex === undefined) {
-      setRoomResult("Room not found.");
-      return;
-    }
-    setRoomResult(`${code} → Vertex ${vertex}`);
-  }
+function RoomSearch({ onSelect }: { onSelect: (name: string) => void }) {
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState("");
+  const results = searchDestinations(query);
 
   return (
-    <form
-      aria-labelledby="room-search-title"
-      onSubmit={searchRoom}
-      className="rounded-xl border bg-background p-2 shadow-sm"
-    >
-      <h2 id="room-search-title" className="mb-2 px-1 text-xs font-semibold">
-        Room search (provisional)
-      </h2>
-      <div className="flex items-center gap-2">
-        <input
-          aria-label="Room code"
-          name="room"
-          placeholder="e.g. B001"
-          required
-          value={room}
-          className={inputClassName}
-          onChange={function updateRoom(event) {
-            setRoom(event.target.value);
-            setRoomResult("");
-          }}
-        />
-        <Button
-          type="submit"
-          size="icon"
-          className="size-10 shrink-0"
-          aria-label="Search room"
-        >
-          <Search aria-hidden="true" className="size-4" />
-        </Button>
-      </div>
-      <output className="block px-1 text-sm empty:hidden">{roomResult}</output>
-    </form>
+    <div className="space-y-2 rounded-xl border bg-background p-2 shadow-sm">
+      <label
+        htmlFor="campus-destination"
+        className="block px-1 text-xs font-semibold"
+      >
+        Find a place
+      </label>
+      <input
+        id="campus-destination"
+        type="search"
+        placeholder="e.g. ACM Room or B201"
+        value={query}
+        onChange={function updateQuery(event) {
+          setQuery(event.target.value);
+          setSelected("");
+        }}
+        className={inputClassName}
+      />
+      {query.trim() && !selected && (
+        <ul className="max-h-[30dvh] space-y-1 overflow-y-auto overscroll-contain">
+          {results.map(function showResult(result) {
+            const point = campusVertices[result.vertex];
+            return (
+              <li key={result.name}>
+                <button
+                  type="button"
+                  className="w-full rounded-md px-2 py-1 text-left text-sm hover:bg-muted focus-visible:outline-2"
+                  onClick={function chooseDestination() {
+                    onSelect(result.name);
+                    setQuery(result.name);
+                    setSelected(result.name);
+                  }}
+                >
+                  {result.name}
+                  <span className="block text-xs text-muted-foreground">
+                    {point.building} · Floor {point.floor}
+                    {point.type === "entrance" && " · Entrance"}
+                    {point.estimated && " · Estimated"}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+          {results.length === 0 && (
+            <li className="px-2 text-sm">No matching places.</li>
+          )}
+        </ul>
+      )}
+      <output className="block px-2 text-sm empty:hidden">
+        {selected && `Destination set to ${selected}.`}
+      </output>
+    </div>
   );
 }
