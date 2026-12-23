@@ -135,6 +135,28 @@ export const CampusMapLayers = memo(function CampusMapLayers({
         height={636}
       />
 
+      <g
+        className="pointer-events-none fill-foreground stroke-background text-[7px] font-semibold"
+        strokeWidth={2}
+        paintOrder="stroke"
+        textAnchor="middle"
+      >
+        <text x={395} y={45}>
+          INESC TEC
+        </text>
+        <text x={463} y={31}>
+          INEGI
+        </text>
+        <text x={266} y={496}>
+          AEFEUP
+        </text>
+        <text x={404} y={475}>
+          Cantina
+        </text>
+        <text x={522} y={431}>
+          Pavilhão
+        </text>
+      </g>
       <g className="fill-none stroke-blue-600" strokeWidth={graphScale}>
         <path d={ghost} opacity={ghostOpacity} />
         <path d={normal} />
