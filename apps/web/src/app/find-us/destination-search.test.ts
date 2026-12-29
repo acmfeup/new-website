@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { roomVertices } from "../../data/campus-graph";
+import { campusVertices, roomVertices } from "../../data/campus-graph";
 import { campusPlaces } from "../../data/campus-places";
 import { resolveEndpoint, searchDestinations } from "./destination-search";
 import { findShortestRoute } from "./shortest-route";
@@ -18,6 +18,33 @@ it("matches room prefixes without mixing floors", function searchRooms() {
   for (const [code, id] of roomVertices) {
     expect(searchDestinations(code)[0]?.vertex).toBe(id);
     expect(resolveEndpoint(code)).toBe(id);
+  }
+});
+
+it("routes to rooms on their local floors", function roomRoutes() {
+  const examples = new Map([
+    ["A301", 3],
+    ["C620", 6],
+    ["E101C", 1],
+    ["F205", 2],
+    ["G110B", 1],
+    ["H103", 1],
+    ["I-101", -1],
+    ["L202D", 2],
+    ["M310", 3],
+    ["O001", 0],
+    ["R101A", 1],
+    ["S1 1.6", 1],
+    ["S2 103", 1],
+    ["X107", 1],
+  ]);
+  for (const [code, floor] of examples) {
+    const id = resolveEndpoint(code);
+    if (!id) {
+      throw new Error(`Missing room ${code}`);
+    }
+    expect(campusVertices[id].floor).toBe(floor);
+    expect(findShortestRoute("22082", id).at(-1)).toBe(id);
   }
 });
 
