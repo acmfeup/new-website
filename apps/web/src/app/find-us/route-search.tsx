@@ -143,9 +143,14 @@ export function RouteSearch() {
           </output>
         </form>
         <RoomSearch
-          onSelect={function selectDestination(name) {
-            setDestination(name);
+          onSelect={function selectPlace(name) {
             clearRoute();
+            if (destination.trim()) {
+              setStart(name);
+              return "Start";
+            }
+            setDestination(name);
+            return "Destination";
           }}
         />
       </div>
@@ -154,10 +159,16 @@ export function RouteSearch() {
   );
 }
 
-function RoomSearch({ onSelect }: { onSelect: (name: string) => void }) {
+function RoomSearch({ onSelect }: { onSelect: (name: string) => string }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const results = searchDestinations(query);
+
+  function choosePlace(name: string) {
+    const field = onSelect(name);
+    setQuery(name);
+    setSelected(`${field} set to ${name}.`);
+  }
 
   return (
     <div className="space-y-2 rounded-xl border bg-background p-2 shadow-sm">
@@ -172,6 +183,17 @@ function RoomSearch({ onSelect }: { onSelect: (name: string) => void }) {
         type="search"
         placeholder="e.g. ACM Room or B201"
         value={query}
+        onKeyDown={function selectFirstResult(event) {
+          if (
+            event.key === "Enter" &&
+            !event.nativeEvent.isComposing &&
+            !selected &&
+            results.length > 0
+          ) {
+            event.preventDefault();
+            choosePlace(results[0].name);
+          }
+        }}
         onChange={function updateQuery(event) {
           setQuery(event.target.value);
           setSelected("");
@@ -188,9 +210,7 @@ function RoomSearch({ onSelect }: { onSelect: (name: string) => void }) {
                   type="button"
                   className="w-full rounded-md px-2 py-1 text-left text-sm hover:bg-muted focus-visible:outline-2"
                   onClick={function chooseDestination() {
-                    onSelect(result.name);
-                    setQuery(result.name);
-                    setSelected(result.name);
+                    choosePlace(result.name);
                   }}
                 >
                   {result.name}
@@ -208,9 +228,7 @@ function RoomSearch({ onSelect }: { onSelect: (name: string) => void }) {
           )}
         </ul>
       )}
-      <output className="block px-2 text-sm empty:hidden">
-        {selected && `Destination set to ${selected}.`}
-      </output>
+      <output className="block px-2 text-sm empty:hidden">{selected}</output>
     </div>
   );
 }
