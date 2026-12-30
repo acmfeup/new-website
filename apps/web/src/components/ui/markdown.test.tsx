@@ -16,7 +16,9 @@ describe("Markdown", () => {
     expect(html).toContain("<code>code</code>");
     expect(html).toContain("<ul>\n<li>item</li>\n</ul>");
     expect(html).toContain("<ol>\n<li>first</li>\n</ol>");
-    expect(html).toContain('<a href="https://acmfeup.eu">site</a>');
+    expect(html).toContain(
+      '<a href="https://acmfeup.eu" target="_blank" rel="noopener noreferrer">site</a>',
+    );
     expect(html).toContain("<pre><code>block\n</code></pre>");
   });
 
@@ -34,5 +36,26 @@ describe("Markdown", () => {
     expect(html).not.toContain("javascript:");
     expect(html).toContain("<span>x</span>");
     expect(html).not.toContain("<a");
+  });
+
+  it("shows only the alt text of images, without loading them", () => {
+    const html = render("![logo](https://example.com/logo.png)");
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("example.com");
+    expect(html).toContain("<span>logo</span>");
+  });
+
+  it("keeps #links on the page and prefixes footnote ids per text", () => {
+    const html = renderToStaticMarkup(
+      <>
+        <Markdown>{"a[^1]\n\n[^1]: one"}</Markdown>
+        <Markdown>{"b[^1]\n\n[^1]: two"}</Markdown>
+      </>,
+    );
+    const ids = [...html.matchAll(/ id="([^"]+fn-1)"/g)].map((m) => m[1]);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).not.toBe(ids[1]);
+    expect(html).toMatch(/href="#[^"]+fn-1"/);
+    expect(html).not.toMatch(/href="#[^"]*"[^>]*target=/);
   });
 });
