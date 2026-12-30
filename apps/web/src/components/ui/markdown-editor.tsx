@@ -4,7 +4,6 @@ import {
   type ComponentProps,
   type KeyboardEvent,
   useId,
-  useRef,
   useState,
 } from "react";
 import { flushSync } from "react-dom";
@@ -35,7 +34,6 @@ function MarkdownEditor({
   const id = useId();
   // A caller's id goes on the textarea, so the label still points at it.
   const textareaId = textareaIdProp ?? `${id}-textarea`;
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [tab, setTab] = useState<Tab>("write");
 
   // WAI-ARIA tabs: Left/Right arrows move between Write and Preview.
@@ -77,7 +75,6 @@ function MarkdownEditor({
           className="h-full"
         >
           <textarea
-            ref={textareaRef}
             id={textareaId}
             value={value}
             onChange={(event) => onChange(event.target.value)}
@@ -86,8 +83,10 @@ function MarkdownEditor({
             onInvalid={(event) => {
               onInvalid?.(event);
               if (tab === "write") return;
+              // From the event, not a ref: a caller's ref would replace ours.
+              const textarea = event.currentTarget;
               flushSync(() => setTab("write"));
-              textareaRef.current?.focus();
+              textarea.focus();
             }}
             className={cn(
               "border-border bg-input text-foreground placeholder:text-muted-foreground/60 h-full w-full rounded-md border px-3 py-2 font-mono text-sm shadow-xs outline-none",
