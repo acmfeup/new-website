@@ -121,3 +121,14 @@
     @apply bg-primary text-foreground;
   }
 }
+
+/* MarkdownEditor "Export PDF": print only the editor's copy, which it
+   renders straight under body; display:none so hidden parts take no pages. */
+@media print {
+  body:has(> [data-markdown-print]) {
+    background: var(--background);
+  }
+  body:has(> [data-markdown-print]) > :not([data-markdown-print]) {
+    display: none;
+  }
+}
